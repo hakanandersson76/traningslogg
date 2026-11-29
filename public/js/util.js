@@ -19,6 +19,14 @@ export const esc = (s) =>
   );
 export const num = (s) => parseFloat(String(s).replace(",", "."));
 export const fmt = fmtNum;
+// Historik has two parts: the workouts and the progress per exercise.
+export const histNav = (v) =>
+  `<div class="seg subnav" role="tablist">${[
+    ["history", _("Passen")],
+    ["progress", _("Utveckling")],
+  ]
+    .map(([k, l]) => `<a href="#${k}" role="tab" class="${v === k ? "on" : ""}" aria-selected="${v === k}">${l}</a>`)
+    .join("")}</div>`;
 export const pad = (n) => String(n).padStart(2, "0");
 export const ds = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 export const pd = (s) => {
@@ -54,6 +62,10 @@ export const chip = (t) => {
 export function applyStatic() {
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     el.textContent = _(el.dataset.i18n);
+  });
+  document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+    el.title = _(el.dataset.i18nTitle);
+    el.setAttribute("aria-label", el.title);
   });
   document.title = _("Träningslogg");
 }

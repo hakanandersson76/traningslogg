@@ -194,7 +194,20 @@ nav a:focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 2px;
 }
-button.pri {
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+a.btn.sm {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+button.pri,
+a.btn.pri {
   background: var(--ink);
   color: var(--bg);
   border-color: var(--ink);
@@ -1113,6 +1126,17 @@ textarea {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.tl li > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .tl em {
+    white-space: normal;
+    text-align: right;
+    max-width: 55%;
+  }
+}
 body.out nav,
 body.out #gw,
 body.out #legend,
@@ -1121,6 +1145,35 @@ body.out #stats {
 }
 .usertab {
   flex: none;
+}
+/* "+ Logga pass": an action, not a tab. */
+nav a.logbtn {
+  align-self: center;
+  margin: 6px 4px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+}
+nav a.logbtn.on {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+/* Pass | Utveckling inside Historik */
+.subnav {
+  margin: 0 0 14px;
+}
+.subnav a {
+  padding: 7px 16px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  color: inherit;
+}
+.subnav a.on {
+  background: var(--ink);
+  color: var(--bg);
 }
 .badge[hidden] {
   display: none;
@@ -1507,4 +1560,35 @@ button.big.gymdone {
 /* Focus while training: no header band in gym mode. */
 body.gymmode header.band {
   display: none;
+}
+/* Phone: four tabs, "+" and the name fit without scrolling. */
+@media (max-width: 600px) {
+  nav div {
+    padding: 0 8px;
+    gap: 0;
+  }
+  nav a {
+    padding: 13px 9px 11px;
+    font-size: 15px;
+  }
+  nav a.logbtn {
+    padding: 4px 12px;
+    font-size: 20px;
+    line-height: 1.2;
+  }
+  nav a.logbtn .lbl,
+  #sync.quiet {
+    display: none;
+  }
+  #sync {
+    padding-left: 4px;
+  }
+  #sync.quiet + a.logbtn {
+    margin-left: auto;
+  }
+}
+@media (max-width: 380px) {
+  nav a {
+    padding: 13px 7px 11px;
+  }
 }

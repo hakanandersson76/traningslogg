@@ -2,13 +2,13 @@ import { getLang, months, t as _ } from "../../i18n.js";
 import { parseSets } from "../../parse.js";
 import { S } from "../state.js";
 import { exIndex } from "../data.js";
-import { $, ds, e1rm, esc, fmt, mmss, nice, pd, topSet } from "../util.js";
+import { $, ds, e1rm, esc, fmt, histNav, mmss, nice, pd, topSet } from "../util.js";
 
 export function renderProgress() {
   // A–Z in the app language's order (å, ä, ö last in Swedish), case-insensitive.
   const idx = exIndex();
   const names = [...idx.keys()].sort((a, b) => a.localeCompare(b, getLang(), { sensitivity: "base" }));
-  if (!names.length) return `<p class="empty">${_("Inga pass än.")}</p>`;
+  if (!names.length) return histNav("progress") + `<p class="empty">${_("Inga pass än.")}</p>`;
   // Default: the exercise done most often.
   if (!S.progEx || !idx.has(S.progEx))
     S.progEx = names.includes("Bänkpress (incline)")
@@ -29,7 +29,9 @@ export function renderProgress() {
   const first = wt[0],
     last = wt[wt.length - 1];
   const best = wt.reduce((a, r) => (!a || r.t.w > a.t.w || (r.t.w === a.t.w && r.t.r > a.t.r) ? r : a), null);
-  let h = `<div class="row"><div style="flex:1 1 18em"><label for="pex">${_("Övning")}</label><select id="pex">${names.map((n) => `<option ${n === S.progEx ? "selected" : ""}>${esc(n)} (${idx.get(n).length})</option>`).join("")}</select></div></div>`;
+  let h =
+    histNav("progress") +
+    `<div class="row"><div style="flex:1 1 18em"><label for="pex">${_("Övning")}</label><select id="pex">${names.map((n) => `<option ${n === S.progEx ? "selected" : ""}>${esc(n)} (${idx.get(n).length})</option>`).join("")}</select></div></div>`;
   if (wt.length) {
     const ch = last.t.w - first.t.w;
     h += `<div class="prog"><div><b>${last.t.r}@${fmt(last.t.w)}</b><span class="muted">${_("Senaste toppset, {d}", { d: nice(last.date) })}</span></div><div><b>${best.t.r}@${fmt(best.t.w)}</b><span class="muted">${_("Bästa, {d}", { d: nice(best.date) })}</span></div><div><b>${ch >= 0 ? "+" : "−"}${fmt(Math.abs(ch))} kg</b><span class="muted">${_("Sedan {d}", { d: nice(first.date) })}</span></div><div><b>${fmt(Math.round(last.e1 * 10) / 10)} kg</b><span class="muted">${_("Beräknat 1RM (Epley)")}</span></div></div>

@@ -9,7 +9,12 @@ import { rulesHTML } from "./auth.js";
 export function renderSettings() {
   const g = goalNow();
   const lp = S.me.lang || "";
-  return `<section class="panel"><h2>${_("Språk")}</h2><form data-form="lang">
+  const tn = S.me.tasks?.total || 0;
+  const adm =
+    S.me.role === "admin"
+      ? `<section class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${_("Admin")}${tn ? ` <span class="badge">${tn}</span>` : ""}</h2><a class="btn pri" href="#admin">${_("Öppna admin")}</a></div><p class="muted" style="margin:8px 0 0">${_("Användare, godkännanden, lösenordslänkar och AI-kostnad.")}</p></section>`
+      : "";
+  return `${adm}<section class="panel"><h2>${_("Språk")}</h2><form data-form="lang">
     <div style="max-width:320px"><label for="s-lang">${_("Språk i appen")}</label><select id="s-lang" name="lang"><option value="" ${lp === "" ? "selected" : ""}>${_("Automatiskt (enhetens språk: {l})", { l: LANGS[detectLang()] })}</option>${Object.entries(
       LANGS,
     )

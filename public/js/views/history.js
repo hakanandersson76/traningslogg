@@ -1,6 +1,6 @@
 import { t as _, tagShort, tn as _n } from "../../i18n.js";
 import { S } from "../state.js";
-import { chip, esc, exList, isoWeek, nice } from "../util.js";
+import { chip, esc, exList, histNav, isoWeek, nice } from "../util.js";
 import { editorHTML } from "./editor.js";
 import { feedbackHTML } from "./feedback.js";
 
@@ -13,6 +13,7 @@ export function renderHistory() {
         (S.filt.tag === "*" || s.tag === S.filt.tag) && (!q || (s.ex || []).some((e) => e.n.toLowerCase().includes(q))),
     );
   let h =
+    (S.ed ? "" : histNav("history")) +
     editorHTML() +
     `<div class="fil">${["*", "ÖK", "NK", "HK", ""].map((t) => `<button class="sm ${S.filt.tag === t ? "on" : ""}" data-act="ft" data-t="${t}">${t === "*" ? _("Alla") : t ? tagShort(t) : _("Utan typ")}</button>`).join("")}<input id="hq" value="${esc(S.filt.q)}" placeholder="${_("Sök övning")}" style="max-width:16em" aria-label="${_("Sök övning")}"><span class="sp"></span><button class="sm" data-act="copy">${_("Kopiera som text")}</button></div>`;
   h += `<p class="muted">${_n(list.length, "{n} pass", "{n} pass")}</p>`;

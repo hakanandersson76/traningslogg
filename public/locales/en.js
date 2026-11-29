@@ -611,4 +611,7 @@ export default {
   "Ångra": "Undo",
   "Ångra senaste setet": "Undo the last set",
   "Övningar": "Exercises",
+  "Öppna admin": "Open admin",
+  "Användare, godkännanden, lösenordslänkar och AI-kostnad.": "Users, approvals, password links and AI cost.",
+  "Passen": "Workouts",
 };

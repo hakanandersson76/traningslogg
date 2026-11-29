@@ -27,6 +27,8 @@ export function restoreCache() {
 export const setSync = (t) => {
   S.syncKey = t || "";
   $("sync").textContent = t ? _(t) : "";
+  // Routine states stay quiet on a phone; messages that need attention show.
+  $("sync").classList.toggle("quiet", !t || ["Synkat", "Sparat", "Sparar…"].includes(t));
 };
 export async function api(path, opt = {}) {
   const r = await fetch("/api/" + path, {

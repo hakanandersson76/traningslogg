@@ -64,13 +64,13 @@ export function render() {
     $("main").innerHTML = renderAuth();
     return;
   }
-  $("admintab").hidden = S.me.role !== "admin";
   const tn = S.me.tasks?.total || 0;
   $("adminbadge").hidden = !tn;
   $("adminbadge").textContent = tn;
-  $("usertab").textContent = S.me.firstName || _("Inställningar");
+  $("username").textContent = S.me.firstName || _("Inställningar");
   renderTop();
-  for (const a of document.querySelectorAll("#tabs a")) a.classList.toggle("on", a.dataset.v === S.view);
+  for (const a of document.querySelectorAll("#tabs a"))
+    a.classList.toggle("on", a.dataset.v === S.view || (a.dataset.also || "").split(" ").includes(S.view));
   const f =
     {
       home: renderHome,
