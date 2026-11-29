@@ -24,8 +24,7 @@ export function exIndex() {
 }
 export function lastFor(n, before) {
   const l = exIndex().get(n) || [];
-  for (let i = l.length - 1; i >= 0; i--)
-    if (!before || l[i].date < before) return l[i];
+  for (let i = l.length - 1; i >= 0; i--) if (!before || l[i].date < before) return l[i];
   return null;
 }
 export const goalNow = () => S.me?.goal || "muscle";
@@ -45,8 +44,7 @@ export function saveSwaps() {
     localStorage.setItem(swapKey(), JSON.stringify({ d: TODAY, m: S.swaps }));
   } catch (e) {}
 }
-export const focusNow = () =>
-  S.ins.data?.focusOn ? S.ins.data.focus || [] : [];
+export const focusNow = () => (S.ins.data?.focusOn ? S.ins.data.focus || [] : []);
 // Type the user picked instead of the coach's suggestion (for today only).
 export const pickKey = () => (S.me ? "gymlog-type-" + S.me.id : "");
 export function typePicked() {
@@ -71,7 +69,7 @@ export const coachNow = () =>
   });
 // Three ready-made types to choose from; the coach's suggestion is marked.
 export const typePicker = (n) =>
-  `<div class="seg typepick" role="group" aria-label="${_("Typ av pass")}">${["HK", "ÖK", "NK"].map((t) => `<button class="${n.tag === t ? "on" : ""}" data-act="ctype" data-t="${t}" data-s="${n.suggested}">${tagName(t)}${n.suggested === t ? ` <small>★</small>` : ""}</button>`).join("")}</div>`;
+  `<div class="seg typepick" role="group" aria-label="${_("Typ av pass")}">${["HK", "ÖK", "NK"].map((t) => `<button class="${n.tag === t ? "on" : ""}" data-act="ctype" data-t="${t}" data-s="${n.suggested}" title="${tagName(t)}"><span class="long">${tagName(t)}</span><span class="short">${tagShort(t)}</span>${n.suggested === t ? ` <small>★</small>` : ""}</button>`).join("")}</div>`;
 export const typeNote = (n) =>
   `<p class="muted" style="margin:6px 0 0;font-size:13px">${n.chosen ? _("Ditt val. ★ = coachens förslag.") : _("★ = coachens förslag. Tryck för att välja en annan typ.")}</p>`;
 export function coachTarget(n, date) {
@@ -104,8 +102,7 @@ export const sameSession = (p) =>
   S.sessions.some(
     (s) =>
       s.date === p.date &&
-      (s.ex || []).map((e) => e.n + "|" + e.s).join("~") ===
-        p.ex.map((e) => e.n + "|" + e.s).join("~"),
+      (s.ex || []).map((e) => e.n + "|" + e.s).join("~") === p.ex.map((e) => e.n + "|" + e.s).join("~"),
   );
 // A session as Notes text: "261124 NK (note)" and one line per exercise "Name sets".
 // useGoal: an exercise without sets gets its coach target, to overwrite with the result.
