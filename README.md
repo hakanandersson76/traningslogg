@@ -6,13 +6,16 @@ Personal gym planner and training log for Håkan. It replaces the first version,
 
 ## Features (parity with v1)
 - **Plan:** week view (ISO weeks, Mon–Sun). Plan a session per day; "fill from last ÖK/NK/HK" copies the last session of that type with suggested targets.
+- **Navigation (2026-11-29):** four tabs: Hem, Plan, Coach, Historik. Utveckling is part of Historik (`Passen | Utveckling`), Logga pass is the "+" button, Admin opens from the user's name (red badge for tasks) and from Inställningar. Old hashes (`#progress`, `#log`, `#admin`) still work.
 - **Logga pass:** log a session. Starting a planned session prefills targets ("Mål") and marks the plan done.
+- **Gym mode (`#gym`, `public/js/views/gym.js`):** "Starta passet" (Home, Coach, Plan) opens the workout one exercise at a time: target, last time, logged sets, +/- for reps and weight (weight step 1 / 2,5 / 5 kg), "Klart set", undo, rest timer (2:00 compound, 1:30 isolation; rule of thumb), reps in reserve, a free-text set, add exercise. It is another view of the same `S.ed` as the editor (Formulär/Gymläge toggle), so saving and coach feedback are unchanged. Sets are written in the documented format and joined with `, `. The workout in progress is kept in localStorage (`gymdraft:<user>`) until saved or cancelled; Home shows a "Fortsätt" banner. The screen is kept awake where the browser supports it. Its handlers are an action map (`GYM_ACTIONS`).
 - **Klistra in från Anteckningar:** paste one or more sessions written in Notes (e.g. on the iPhone). Header lines `261122 ÖK`, `2026-11-22 nk` or `22/11 HK (note)` start a session; every other line is `Exercise name sets`. Bullets are ignored, name variants are mapped to existing names (case-insensitive), and sessions that already exist are skipped. One session fills the form; several can be saved directly. Parser: `parseSessionText` in `public/parse.js`.
 - **Historik:** list, filter by type (incl. untyped), search exercise, edit or delete, and export everything as text in the note format.
 - **Coach (v2, research-referenced):** rule-based personal trainer in `public/coach.js` (pure functions, tested). Every piece of advice carries `src` ids into `SOURCES`. The UI shows these under "Varför?", with a full source list at the bottom of the Coach tab. Rules that are practical judgement point to `rule` ("Tumregel").
   - **Goal** (Inställningar; `users.goal`): `strength` (4–6 reps compound / 8–12 isolation, 2–3 RIR), `muscle` (6–10 / 8–15, 1–2 RIR, default), `health` (8–12 / 10–15, 2–3 RIR). Rep ranges and effort follow Currier 2023, Robinson 2024 and Refalo 2024.
-  - **Progression:** double progression inside the goal's range (Plotkin 2022): +1 rep (+2 when the last set had ≥3 reps left); at the top of the range, or near it with ≥3 left, add weight (+2,5 kg; +5 kg from 100 kg; +1 kg under 10 kg) and drop to the bottom of the range; below the range with 0 left → lower the weight.
+  - **Progression:** double progression inside the goal's range (Plotkin 2022), smoothed (2026-11-29): repeat the same reps at the same weight until done in two sessions in a row, then +1 rep (+2, without waiting, when the last set had ≥3 reps left); at the top of the range, or near it with ≥3 left, add weight (+2,5 kg; +5 kg from 100 kg; +1 kg under 10 kg) and drop to the bottom of the range; below the range with 0 left → lower the weight.
   - **Rules of thumb:** ~90 % after >28 days off; plateau when the top set has been unchanged for 3 sessions (unless it felt easy) → a higher-rep set at ~90 % or a different variant.
+  - **Split (Inställningar → Upplägg; `users.split`):** `auto` (default) = full body A/B under ~2,75 sessions a week over the last 8 weeks, else upper/lower; `ab` and `ul` fix it. See "Full body A/B" below.
   - **Frequency:** each muscle group ≥2×/week (Schoenfeld 2016/2019, Pelland 2024). Upper/lower are due every ~3,5 days; when both are due, the clearly more overdue one wins, otherwise HK. Rest warnings at ≥5 sessions in 7 days, or when everything was trained in the last ~2 days.
   - **Hard sets:** working sets = ≥80 % of that day's top weight, plus bodyweight/timed sets. With RIR logged: 0–3 counts 1, 4 counts 0,5, 5+ counts 0. Band 10–20 per muscle and week (Ralston 2017, Pelland 2024); health 4–10 (rule of thumb).
   - **Notes:** groups under 2×/week, low volume, missing RIR, change in sessions per week, regressions, plateaus, PRs. Lists: progress / plateau / regressed / PRs / forgotten exercises. A chart shows times per week per muscle group.
@@ -67,8 +70,17 @@ In English the labels are UB / LB / FB (Upper / Lower / Full body); the stored t
 - **AI part** (when AI is on and under the caps; always, as Håkan asked): headline, 2–4 sentence comment and a one-sentence conclusion for next time. It gets the workout incl. note and reps in reserve, the rule comparison, sets per muscle, goal, week/streak, focus muscles and the last 4 workouts. Told to lead with wins, treat under-target as day-to-day variation, flag likely logging slips, and not invent numbers. Over a cap → rules only, with the reason. About 0,004 kr per workout.
 - **Shown:** a card at the top of Home right after saving (rules at once, the AI comment a few seconds later; ✕ to close), and under each workout in History ("Coachens feedback"). Older workouts have a "Skapa coachens feedback" link.
 
+## Full body A/B (2026-11-29)
+- Why: at about two sessions a week, an upper/lower split trains each muscle once a week. Full body every time trains each muscle twice with the same two sessions.
+- `AB` in coach.js: A = quads, chest, back, hamstrings, shoulders, core; B = glutes, back, shoulders, quads, chest, triceps, biceps. `abTemplates` picks the user's own exercise per muscle (recent use, compound first for big muscles, done in the last year), else the catalog. A muscle in both gets the most-done exercise in A and the second one in B.
+- `abVariant`: the next variant is the opposite of the last full body session, judged by its exercises; with no full body session it is A. The suggestion reads "Helkropp A/B"; rest is suggested the day after a full body session (about 48 h recovery).
+- Picking Överkropp / Nederkropp still works; the time fit, swaps, focus and low-volume fill apply as before.
+
+## Progression backtest
+`node test/backtest.mjs [goal]` replays the log (data/sessions.json): for every time an exercise was done, what would the coach have suggested from the history before that day, and was it reached (a set at the target weight or heavier with at least the target reps)? On Håkan's 2026 log (440 suggestions, goal muscle): +1 rep every time → 31 % hit; repeat until done twice → 48 % hit; beaten by 2+ reps 18 % → 23 %. The rule is `PROGRESSION` in coach.js (`"twice"`; `"each"` is still available via `opts.rule`).
+
 ## Which set the progression builds on
-- The heaviest set that reached the goal's rep range (e.g. 6+ for compound lifts, goal muscle). A heavier set with fewer reps is an attempt and is named in the advice: `3@25, 8@20` → next `9@20` (not `6@25`).
+- The heaviest set that reached the goal's rep range (e.g. 6+ for compound lifts, goal muscle). A heavier set with fewer reps is an attempt and is named in the advice: `3@25, 8@20` builds on `8@20` (not `6@25`); with the smoothed rule the next target is `8@20` again, then `9@20`.
 - One rep short of the range: same weight, aim for the bottom of the range (`5@20` → `6@20`).
 - Further below the range (no set reached it): weight for the bottom of the range from the best set's estimated 1RM (Epley), rounded down to the weight step (`3@25` → `6@22,5`); after 0 reps in reserve, at least one step lighter.
 
@@ -116,8 +128,8 @@ public/            static app (served by Workers Assets), no build step: native 
     api.js         server calls, offline cache, sync status
     data.js        glue to the coach: coachNow(), swaps, type pick, session text, copy
     main.js        render(), route(), boot(), login; imports actions.js
-    actions.js     event handlers (click/submit/input/change); still if-chains, to become an action map
-    views/         home, plan, coach, editor (log + paste + text mode), history, progress,
+    actions.js     event handlers (click/submit/input/change); gym mode's handlers come from an action map
+    views/         home, plan, coach, editor (log + paste + text mode), gym (gym mode), history, progress,
                    feedback, insight, settings, auth, admin, top (header stats + year grid)
   coach.js, home.js, muscles.js   coaching logic (pure, tested; also used by the Worker)
   i18n.js, locales/en.js   language detection, t(), date names, tag labels; English dictionary
@@ -125,10 +137,12 @@ public/            static app (served by Workers Assets), no build step: native 
   manifest.webmanifest, icon-*.png   home-screen app on iPad
 src/worker.js      API: /api/auth/*, /api/account/*, /api/admin/*, /api/data, /api/sessions/:id, /api/plans/:date, /api/import
 src/auth.js        password hashing, login sessions, reset tokens, password rules
-src/schema.js      D1 schema + migrations (v2 = accounts, v3 = approval/status, no email, v4 = RIR + goal, v5 = language, v6 = session length, v7 = own muscle choices, v8 = AI cost log and cache, v9 = weekly AI insights, v10 = session feedback), run automatically on first request
+src/schema.js      D1 schema + migrations (v2 = accounts, v3 = approval/status, no email, v4 = RIR + goal, v5 = language, v6 = session length, v7 = own muscle choices, v8 = AI cost log and cache, v9 = weekly AI insights, v10 = session feedback, v11 = training split), run automatically on first request
 data/sessions.json export from v1 (seed for /api/import)
 test/run.mjs       local tests with a fake D1 and fake Anthropic API (npm test); --serve PORT [--fake-ai] for a local app
 test/ci.mjs        runs the tests before every deploy ("build" in wrangler.jsonc): a failing test stops the deploy
+test/backtest.mjs  progression backtest on the logged sessions
+test/fixtures/     frozen old schema for the migration test
 test/i18n-keys.mjs collects every Swedish UI text (public/js, coach, server) for the translation check
 .prettierrc.json   formatting for public/js (Prettier, width 120)
 wrangler.jsonc     Worker + Assets + D1 binding; build = tests
