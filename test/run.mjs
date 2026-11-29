@@ -380,7 +380,7 @@ assert((await admin("/api/data")).status === 401, "logout ends the session");
 
 // ---- 8b. Migration from the live v2 database (accounts with email verification) ----
 {
-  const { ensureSchema: oldSchema } = await import("/tmp/oldv2/schema.js");
+  const { ensureSchema: oldSchema } = await import("./fixtures/schema-v2.js");
   const db2 = new FakeD1();
   await oldSchema(db2);
   const h = await hashPassword("Gammal-Admin-Kod-1");

@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "traningslogg",
+  "build": { "command": "node test/ci.mjs" },
   "main": "src/worker.js",
   "compatibility_date": "2026-06-01",
   "assets": {
