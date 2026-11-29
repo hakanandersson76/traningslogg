@@ -142,7 +142,7 @@ wrangler.jsonc     Worker + Assets + D1 binding; build = tests
 1. **Storage & Databases → D1 → Create database**, name it `traningslogg`. Copy its **Database ID** into `wrangler.jsonc` (`database_id`).
 2. **Workers & Pages → Create → Import a repository**, pick `traningslogg`. Keep the defaults (deploy command `npx wrangler deploy`).
 3. Open the app URL (`traningslogg.<account>.workers.dev`) and turn on **Access** for it (Workers & Pages → traningslogg → Access; protect production and preview). Only then tap **Importera pass**.
-4. Every push to `main` deploys automatically, after the tests pass (`node test/ci.mjs` as the Wrangler build step; Node from `.node-version`).
+4. Every push to `main` deploys automatically, after the tests pass (`node test/ci.mjs` as the Wrangler build step).
 
 ## Accounts and security
 - **No email.** Anyone can register with first name, last name, email and a strong password (≥12 characters, ≥3 of lower/upper/digit/symbol, not containing their name/email or common words). New accounts are **pending** until an admin approves them.
