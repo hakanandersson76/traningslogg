@@ -88,6 +88,7 @@ In English the labels are UB / LB / FB (Upper / Lower / Full body); the stored t
   - Input: `src/facts.js` runs the same coach code on the server (goal, session length, frequency, volume per muscle, trends, records, rule notes, last 8 sessions). The prompt tells the AI not to give other numbers for weights/reps/sets than the coach.
   - Output (validated): title, summary, good/watch/advice (max 3 each), up to 2 focus muscles + why.
   - Coach link (opt-in): "Använd i coachen" sets `focus_on`; the coach then adds an exercise for each focus muscle that fits the session type (marked "Fokus"), before the low-volume fill. Weights, reps and sets stay rule-based.
+- **Unreadable answers:** `askJson` reads JSON tolerantly (code fences, text around it, line breaks in strings). If it still can't, or the answer was cut off (`stop_reason = max_tokens`), it logs the stop reason and the start of the answer (Cloudflare → Workers & Pages → traningslogg → Logs) and retries once with twice the token room and a "keep it short" nudge. Still unreadable → rules-only feedback with "AI-svaret gick inte att läsa", and a "Hämta AI-kommentar" button to try again. Token limits: workout feedback 1200, insight 2000, muscles 1200.
 - Tests use a fake Anthropic API; `node --experimental-sqlite test/run.mjs --serve 8799 --fake-ai` for screenshots.
 
 ## Languages

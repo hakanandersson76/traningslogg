@@ -265,6 +265,33 @@ await anna("/api/sessions/2026-11-25-r", { method: "DELETE" });
   globalThis.fetch = realFetch;
   delete env.ANTHROPIC_API_KEY;
 }
+// AI answers that can't be read: tolerant reading, one retry, then a clear error
+{
+  const { readJson } = await import("../src/ai.js");
+  assert(readJson('```json\n{"a": 1}\n```').a === 1 && readJson('Här: {"c": "rad ett\nrad två"} klart').c === "rad ett rad två" && readJson('{"a": "avbr') === null, "ai: JSON read through fences, text and line breaks; cut-off answer → null");
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
+  const id = today + "-fb2";
+  await put(anna, "/api/sessions/" + id, { date: today, tag: "ÖK", note: "", ex: [{ n: "Bänkpress", s: "8@60" }] });
+  const realFetch = globalThis.fetch;
+  let calls = 0, maxTok = [];
+  const answers = [];
+  globalThis.fetch = async (url, opt) => {
+    if (!String(url).startsWith("https://api.anthropic.com/")) return realFetch(url, opt);
+    calls++; maxTok.push(JSON.parse(opt.body).max_tokens);
+    const [text, stop] = answers.shift();
+    return new Response(JSON.stringify({ content: [{ type: "text", text }], stop_reason: stop, usage: { input_tokens: 100, output_tokens: 50 } }), { status: 200 });
+  };
+  Object.assign(env, { ANTHROPIC_API_KEY: "test-key", AI_USER_CAP_SEK: "20", AI_TOTAL_CAP_SEK: "100" });
+  answers.push(['{"headline": "Bra", "comment": "Den här kommentaren blev för lång och klipp', "max_tokens"], ['{"headline": "Bra", "comment": "Kort och läsbar.", "conclusion": "Fortsätt."}', "end_turn"]);
+  r = await post(anna, `/api/sessions/${id}/feedback`, {});
+  assert(r.body.feedback.ai?.comment === "Kort och läsbar." && calls === 2 && maxTok[1] === 2 * maxTok[0], "ai: cut-off answer retried once with more room");
+  answers.push(["inte json", "end_turn"], ["fortfarande inte", "end_turn"]);
+  r = await post(anna, `/api/sessions/${id}/feedback`, {});
+  assert(r.status === 200 && r.body.feedback.ai === null && /gick inte att läsa/.test(r.body.aiError) && r.body.feedback.rules && calls === 4, "ai: still unreadable → rules kept, clear error, no endless retries");
+  await anna("/api/sessions/" + id, { method: "DELETE" });
+  globalThis.fetch = realFetch;
+  delete env.ANTHROPIC_API_KEY;
+}
 // own muscle choice per exercise
 r = await put(anna, "/api/muscles", { name: "Konstig maskin", p: ["rygg"], s: ["biceps"] });
 assert(r.status === 200 && JSON.stringify((await anna("/api/data")).body.muscles["Konstig maskin"]) === JSON.stringify({ p: ["rygg"], s: ["biceps"] }), "muscles: own choice saved and returned with data");

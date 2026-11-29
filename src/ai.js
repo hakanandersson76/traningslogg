@@ -73,7 +73,33 @@ async function callClaude(db, env, userId, feature, system, prompt, maxTokens = 
   const sek = ((inTok * c.priceIn + outTok * c.priceOut) / 1e6) * c.usdSek;
   await db.prepare("INSERT INTO ai_usage (user_id, at, feature, model, in_tok, out_tok, cost_sek) VALUES (?1, datetime('now'), ?2, ?3, ?4, ?5, ?6)")
     .bind(userId, feature, c.model, inTok, outTok, sek).run();
-  return (j.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
+  return { text: (j.content || []).filter((b) => b.type === "text").map((b) => b.text).join(""), stop: j.stop_reason || "" };
+}
+
+// Read a JSON object out of an AI answer: tolerates ```json fences, text around it
+// and line breaks inside strings. Returns null when it can't.
+export function readJson(text) {
+  const t = String(text || "").replace(/```(?:json)?/gi, "");
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a < 0 || b <= a) return null;
+  const body = t.slice(a, b + 1);
+  for (const s of [body, body.replace(/\r?\n/g, " ")]) { try { return JSON.parse(s); } catch { /* next */ } }
+  return null;
+}
+
+// Ask for a JSON answer. If it can't be read (often because it was cut off at the
+// token limit), log what came back and try once more with more room and a nudge
+// to keep it short. Both calls are logged against the caps.
+async function askJson(db, env, userId, feature, system, prompt, maxTokens) {
+  let r = await callClaude(db, env, userId, feature, system, prompt, maxTokens);
+  let j = readJson(r.text);
+  if (j && r.stop !== "max_tokens") return j;
+  console.log(`AI ${feature}: unreadable answer (stop_reason=${r.stop}, ${r.text.length} chars): ${r.text.slice(0, 300)}`);
+  r = await callClaude(db, env, userId, feature, system + "\nKeep every text short. Reply with one valid JSON object only, no line breaks inside strings.", prompt, maxTokens * 2);
+  j = readJson(r.text);
+  if (j) return j;
+  console.log(`AI ${feature}: retry also unreadable (stop_reason=${r.stop}): ${r.text.slice(0, 300)}`);
+  throw { status: 502, message: "AI-svaret gick inte att läsa. Försök igen senare." };
 }
 
 // Suggest muscles for exercise names. Answers are cached for all users, so each
@@ -94,9 +120,7 @@ Use only these muscle ids: ${MUSCLE_IDS.join(", ")}.
 For each exercise give "p" (1–2 primary muscles), "s" (0–3 secondary muscles, not repeating p) and "c" (true if a multi-joint compound lift).
 If a name is not an exercise or you cannot tell, give "p": [].
 Answer with JSON only: {"results":[{"name":"<exactly as given>","p":[],"s":[],"c":false}]}`;
-  const text = await callClaude(db, env, userId, "muscles", system, missing.map((n) => "- " + n).join("\n"));
-  let parsed = null;
-  try { parsed = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { /* handled below */ }
+  const parsed = await askJson(db, env, userId, "muscles", system, missing.map((n) => "- " + n).join("\n"), 1200);
   const ok = (a) => (Array.isArray(a) ? [...new Set(a.filter((m) => MUSCLE_IDS.includes(m)))] : []);
   for (const r of parsed?.results || []) {
     const name = missing.find((n) => norm(n) === norm(r.name));
@@ -142,9 +166,7 @@ No medical advice. If notes mention pain or injury, advise easing off and seeing
 Write in ${language}. Be concrete and brief; address the person as "du"/"you".
 Answer with JSON only, in this shape:
 {"title": "<max 8 words>", "summary": "<2–3 sentences>", "good": ["<max 3 short points>"], "watch": ["<max 3 short points>"], "advice": ["<max 3 short, concrete tips for this week>"], "focus": ["<0–2 muscle ids that most need extra work, from: ${FOCUS_OK.join(", ")}>"], "focus_why": "<one sentence, empty if no focus>"}`;
-  const text = await callClaude(db, env, userId, "insight", system, "Training data (JSON):\n" + JSON.stringify(facts), 1500);
-  let j;
-  try { j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { throw { status: 502, message: "AI-svaret gick inte att läsa. Försök igen senare." }; }
+  const j = await askJson(db, env, userId, "insight", system, "Training data (JSON):\n" + JSON.stringify(facts), 2000);
   const str = (s, n) => String(s || "").trim().slice(0, n);
   const arr = (a) => (Array.isArray(a) ? a.map((x) => str(x, 300)).filter(Boolean).slice(0, 3) : []);
   const body = {
@@ -168,9 +190,7 @@ You get: the workout (exercises, sets as written, reps in reserve "r" where logg
 Rules: base everything on this data. Do not invent numbers; when you mention a next target, use the one given. Lead with what went well. A result under target is normal day-to-day variation, never a failure; if several are under, look for a reason in the data (order in the workout, notes, reps in reserve, long break) and say it plainly. Read the note and the reps in reserve and use them when they explain something. If something looks like a logging slip (e.g. a weight 10× the usual), mention it. No medical advice; if the note mentions pain, advise easing off and seeing a professional if it persists.
 Write in ${language}, address the person as "du"/"you", warm but not gushing.
 Answer with JSON only: {"headline": "<max 7 words>", "comment": "<2–4 sentences>", "conclusion": "<one sentence: the most important takeaway for the next workout>"}`;
-  const text = await callClaude(db, env, userId, "session", system, "Workout data (JSON):\n" + JSON.stringify(facts), 700);
-  let j;
-  try { j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { throw { status: 502, message: "AI-svaret gick inte att läsa. Försök igen senare." }; }
+  const j = await askJson(db, env, userId, "session", system, "Workout data (JSON):\n" + JSON.stringify(facts), 1200);
   const str = (s, n) => String(s || "").trim().slice(0, n);
   const out = { headline: str(j.headline, 80), comment: str(j.comment, 900), conclusion: str(j.conclusion, 300), model: aiConfig(env).model };
   if (!out.comment) throw { status: 502, message: "AI-svaret gick inte att läsa. Försök igen senare." };

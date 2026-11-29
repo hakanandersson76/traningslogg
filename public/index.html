@@ -511,6 +511,7 @@ function feedbackHTML(f,opts={}){
   <p class="muted" style="margin:0 0 8px">${_("{e} övningar · {s} set · cirka {m} min",{e:r.items.length,s:r.totalSets,m:r.minutes})}${opts.week?" · "+opts.week:""}</p>
   ${ai?`<div class="fbai"><span class="tag2 y">${_("AI")}</span><p>${esc(ai.comment)}</p>${ai.conclusion?`<p><b>${_("Till nästa pass:")}</b> ${esc(ai.conclusion)}</p>`:""}</div>`:opts.busy?`<p class="muted fbai">${_("Coachen skriver en kommentar…")}</p>`:""}
   ${opts.error?`<p class="muted" style="font-size:13px">${esc(_(opts.error))}</p>`:""}
+  ${aiOn&&!ai&&!opts.busy&&f.rules?.id?`<button class="sm" data-act="fbretry" data-id="${esc(f.rules.id)}" style="margin:0 0 8px">${_("Hämta AI-kommentar")}</button>`:""}
   <ul class="fblist">${r.items.map(fbItem).join("")}</ul>
   ${mus?`<p class="muted" style="margin:6px 0 0;font-size:13px">${_("Tunga set per muskel:")} ${mus}</p>`:""}`}
 function fbCard(){
@@ -860,6 +861,7 @@ document.addEventListener("click",async ev=>{
   if(a==="musedit"){musEdit=b.dataset.n||null;render();return}
   if(a==="musall"){musAll=!musAll;render();return}
   if(a==="fbclose"){fbNow=null;render();return}
+  if(a==="fbretry"){const id=b.dataset.id;if(fbNow?.id===id)requestFeedback(id,true);else{b.disabled=true;b.textContent=_("Skapar…");requestFeedback(id,false)}render();return}
   if(a==="ctype"){pickType(b.dataset.t,b.dataset.s);swaps={};saveSwaps();render();return}
   if(a==="fbmake"){requestFeedback(b.dataset.id,false);b.disabled=true;b.textContent=_("Skapar…");return}
   if(a==="insnew"){if(confirm(_("Skapa en ny insikt nu? Nästa automatiska kommer då om en vecka.")))loadInsight(true);return}

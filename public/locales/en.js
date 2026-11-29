@@ -155,6 +155,7 @@ export default {
   "Varför?": "Why?",
   "{n} arbetsset i passet (x3 = tre likadana set). Uppvärmning räknas inte.": "{n} working sets in the workout (x3 = three identical sets). Warm-ups not counted.",
   "Tumregel": "Rule of thumb",
+  "Hämta AI-kommentar": "Get AI comment",
   "Typ av pass": "Workout type",
   "Ditt val. ★ = coachens förslag.": "Your choice. ★ = the coach's suggestion.",
   "★ = coachens förslag. Tryck för att välja en annan typ.": "★ = the coach's suggestion. Tap to pick another type.",
