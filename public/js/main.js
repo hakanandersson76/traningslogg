@@ -6,6 +6,7 @@ import { loadAdmin, renderAdmin } from "./views/admin.js";
 import { renderAuth } from "./views/auth.js";
 import { renderCoach } from "./views/coach.js";
 import { renderLog } from "./views/editor.js";
+import { keepAwake, loadDraft, renderGym } from "./views/gym.js";
 import { renderHistory } from "./views/history.js";
 import { renderHome } from "./views/home.js";
 import { renderPlan } from "./views/plan.js";
@@ -58,6 +59,7 @@ export async function afterLogin(u) {
 }
 export function render() {
   document.body.classList.toggle("out", !S.me);
+  document.body.classList.toggle("gymmode", !!S.me && S.view === "gym");
   if (!S.me) {
     $("main").innerHTML = renderAuth();
     return;
@@ -75,6 +77,7 @@ export function render() {
       plan: renderPlan,
       coach: renderCoach,
       log: renderLog,
+      gym: renderGym,
       history: renderHistory,
       progress: renderProgress,
       settings: renderSettings,
@@ -89,10 +92,14 @@ export function render() {
 }
 export function route() {
   const h = location.hash.slice(1);
-  S.view = ["home", "plan", "coach", "log", "history", "progress", "settings", "admin"].includes(h) ? h : "home";
+  S.view = ["home", "plan", "coach", "log", "gym", "history", "progress", "settings", "admin"].includes(h) ? h : "home";
   if (S.view !== "admin") S.resetLink = null;
   if (S.view === "admin" && S.me?.role !== "admin") S.view = "home";
-  if (S.view !== "log") S.ed = null;
+  if (S.view !== "log" && S.view !== "gym") S.ed = null;
+  // Gym mode: continue the workout in progress (kept on the device) if there is one.
+  if (S.view === "gym" && !S.ed) S.ed = loadDraft();
+  if (S.view === "gym" && !S.ed) S.view = "home";
+  if (S.view !== "gym") keepAwake(false);
   S.armed = null;
   S.flash = null;
   S.copyBox = null;

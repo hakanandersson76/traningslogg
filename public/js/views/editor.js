@@ -9,8 +9,9 @@ export function editorHTML() {
   const names = [...exIndex().keys()].sort((a, b) => a.localeCompare(b, getLang()));
   const isPlan = S.ed.kind === "plan";
   const seg = `<div class="seg" role="group" aria-label="${_("Redigera som")}"><button class="${S.ed.mode !== "text" ? "on" : ""}" data-act="edmode" data-m="form">${_("Formulär")}</button><button class="${S.ed.mode === "text" ? "on" : ""}" data-act="edmode" data-m="text">${_("Text")}</button></div>`;
+  const gym = !isPlan && !S.ed.id ? `<button class="sm" data-act="ggym">${_("Gymläge")}</button>` : "";
   if (S.ed.mode === "text")
-    return `<section class="ed" id="edbox"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${isPlan ? _("Planera pass") : S.ed.id ? _("Ändra pass") : _("Logga pass")}</h2>${seg}</div>
+    return `<section class="ed" id="edbox"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${isPlan ? _("Planera pass") : S.ed.id ? _("Ändra pass") : _("Logga pass")}</h2><div class="row" style="gap:8px">${gym}${seg}</div></div>
   <p class="muted" style="margin:10px 0 6px">${isPlan ? _("Skriv som i Anteckningar: första raden datum och typ, sedan en övning per rad med målet.") : _("Skriv som i Anteckningar: första raden datum och typ, sedan en övning per rad. Coachens mål står ifyllda – skriv över med det du faktiskt gjorde. Rader utan set sparas inte.")}</p>
   <textarea id="e-text" class="edtext" spellcheck="false" autocapitalize="sentences">${esc(S.ed.text || "")}</textarea>
   ${S.ed.textMsg ? `<p class="flash err" style="margin:8px 0 0">${esc(S.ed.textMsg)}</p>` : ""}
@@ -18,7 +19,7 @@ export function editorHTML() {
   ${S.ed.id ? `<button class="dan" data-act="del">${S.armed === "del" ? _("Tryck igen för att radera") : _("Radera")}</button>` : ""}
   <button data-act="cancel">${_("Avbryt")}</button><button class="pri" data-act="save">${isPlan ? _("Spara plan") : _("Spara pass")}</button></div>
   <p class="muted" style="margin:10px 0 0">${_("Set skrivs som i anteckningen: <b>{ex}</b> (kg valfritt) · kroppsvikt <b>10, 8</b> · tid <b>2:30</b> · anteckning i (parentes).", { ex: getLang() === "sv" ? "8@22,5, 6@25" : "8@22.5, 6@25" })} ${_("<b>x3</b> = tre likadana set.")}</p></section>`;
-  return `<section class="ed" id="edbox"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${isPlan ? _("Planera pass") : S.ed.id ? _("Ändra pass") : _("Logga pass")}</h2>${seg}</div>
+  return `<section class="ed" id="edbox"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${isPlan ? _("Planera pass") : S.ed.id ? _("Ändra pass") : _("Logga pass")}</h2><div class="row" style="gap:8px">${gym}${seg}</div></div>
   <div class="f3" style="margin-top:12px"><div><label for="e-date">${_("Datum")}</label><input type="date" id="e-date" value="${S.ed.date}"></div>
   <div><label for="e-tag">${_("Typ")}</label><select id="e-tag">${Object.keys(TAGS)
     .filter(Boolean)

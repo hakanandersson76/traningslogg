@@ -2,6 +2,7 @@ import { HOME_SOURCES, homeStats, mondayOf } from "../../home.js";
 import { months, t as _, tagName, tn as _n } from "../../i18n.js";
 import { S } from "../state.js";
 import { coachNow, nextName, typeNote, typePicker } from "../data.js";
+import { draftSets, loadDraft } from "./gym.js";
 import { TODAY, addD, chip, copyBtn, esc, fmt, isoWeek, nice, pd, srcHTML } from "../util.js";
 import { fbCard } from "./feedback.js";
 import { insightHTML, loadInsight } from "./insight.js";
@@ -50,8 +51,12 @@ export function renderHome() {
     (_x, i) => `<i class="${i < w.done ? "on" : ""}"></i>`,
   ).join("");
   const mxw = Math.max(w.target + 1, ...s.weeks.map((x) => x.n));
+  const dr = loadDraft();
   let h =
     fbCard() +
+    (dr
+      ? `<div class="flash ok gymresume"><span>${_("Pågående pass ({d}): {n} set loggade.", { d: nice(dr.date), n: draftSets(dr) })}</span><a class="btn sm pri" href="#gym">${_("Fortsätt")}</a></div>`
+      : "") +
     `<div class="hello"><h2>${_("Hej {name}!", { name: esc(S.me.firstName || "") })}</h2><p>${esc(nudge)}</p></div>
   <div class="hgrid">
     <section class="card"><span class="muted">${_("Veckans mål")}</span><div class="big">${w.done}<small> / ${w.target} ${_("pass")}</small></div><div class="dots">${dots}</div>

@@ -12,6 +12,7 @@ import { rulesHTML } from "./views/auth.js";
 import { saveMuscles } from "./views/coach.js";
 import { applyPaste, edToText, rerow, syncEd, textToEd } from "./views/editor.js";
 import { requestFeedback } from "./views/feedback.js";
+import { GYM_ACTIONS, clearDraft } from "./views/gym.js";
 import { loadInsight } from "./views/insight.js";
 import { chooseLang, rememberLang } from "./views/settings.js";
 
@@ -296,7 +297,11 @@ document.addEventListener("click", async (ev) => {
   if (!b) return;
   const a = b.dataset.act;
   syncEd();
-  if (a !== "del" && a !== "admin") S.armed = null;
+  if (a !== "del" && a !== "admin" && a !== "gquit") S.armed = null;
+  if (GYM_ACTIONS[a]) {
+    await GYM_ACTIONS[a](b, { render, canon });
+    return;
+  }
   if (a === "import") {
     runImport(b);
     return;
@@ -310,10 +315,11 @@ document.addEventListener("click", async (ev) => {
         kind: "log",
         date: n.date,
         tag: n.tag,
+        variant: n.variant || "",
         note: "",
         ex: ex.map((e) => ({ n: e.n, s: "", goal: e.s })),
       };
-      location.hash = "log";
+      location.hash = "gym";
       return;
     }
     if (
@@ -526,8 +532,8 @@ document.addEventListener("click", async (ev) => {
       note: p.note || "",
       ex: (p.ex || []).map((e) => ({ n: e.n, s: "", goal: e.s })),
     };
-    location.hash = "log";
-    if (S.view === "log") render();
+    location.hash = "gym";
+    if (S.view === "gym") render();
   } else if (a === "edit") {
     const s = S.sessions.find((x) => x.id === b.dataset.id);
     S.ed = {
@@ -557,6 +563,7 @@ document.addEventListener("click", async (ev) => {
     S.ed.ex[i].s = S.ed.ex[i].s ? S.ed.ex[i].s + ", " + b.dataset.sg : b.dataset.sg;
     rerow();
   } else if (a === "cancel") {
+    if (S.ed?.kind === "log" && !S.ed.id) clearDraft();
     S.ed = null;
     if (S.view === "log") location.hash = "plan";
     else render();
@@ -638,6 +645,7 @@ document.addEventListener("click", async (ev) => {
         }
         // A new workout lands on Home, where the weekly goal and streak move (positive feedback).
         requestFeedback(id, isNewSession);
+        if (isNewSession) clearDraft();
         const d = S.ed.date,
           isNew = !S.ed.id;
         S.ed = null;
