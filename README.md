@@ -93,7 +93,7 @@ In English the labels are UB / LB / FB (Upper / Lower / Full body); the stored t
 
 ## Languages
 - Swedish and English. Default: the iPhone/browser language if supported, else English. Override in Inställningar → Språk (saved per user in `users.lang`; `""` = follow the device). The login screen has Svenska/English links (remembered on the device).
-- Swedish is the source text and the key: code calls `_("Logga pass")` (index.html) or `tx(...)` (coach.js); `public/locales/<code>.js` maps Swedish → translation. `{placeholders}` are filled in; numbers use the language's decimal mark. Server messages stay Swedish and are translated in the app.
+- Swedish is the source text and the key: code calls `_("Logga pass")` (public/js) or `tx(...)` (coach.js); `public/locales/<code>.js` maps Swedish → translation. `{placeholders}` are filled in; numbers use the language's decimal mark. Server messages stay Swedish and are translated in the app.
 - Add a language: copy `public/locales/en.js`, translate the values, register the code in `public/i18n.js` (LANGS, DICTS, DATE_NAMES, TAG_LABELS) and `src/worker.js` (LANGS). `node test/i18n-keys.mjs` lists missing keys; `npm test` fails if any are missing.
 - The set text stays in Håkan's format (decimal comma) whatever the UI language.
 
@@ -107,8 +107,19 @@ In English the labels are UB / LB / FB (Upper / Lower / Full body); the stored t
 
 ## How it is built
 ```
-public/            static app (served by Workers Assets)
-  index.html       the whole UI (Swedish source text, translated via i18n.js), talks to /api
+public/            static app (served by Workers Assets), no build step: native ES modules
+  index.html       markup only (header, tabs, <main>); loads app.css and js/main.js
+  app.css          all styles
+  js/              the UI, split by screen (refactored 2026-11-29, behaviour unchanged):
+    state.js       all mutable UI state in one object S (S.me, S.sessions, S.view, S.ed, …)
+    util.js        $, esc, dates, formatting, chips, source links
+    api.js         server calls, offline cache, sync status
+    data.js        glue to the coach: coachNow(), swaps, type pick, session text, copy
+    main.js        render(), route(), boot(), login; imports actions.js
+    actions.js     event handlers (click/submit/input/change); still if-chains, to become an action map
+    views/         home, plan, coach, editor (log + paste + text mode), history, progress,
+                   feedback, insight, settings, auth, admin, top (header stats + year grid)
+  coach.js, home.js, muscles.js   coaching logic (pure, tested; also used by the Worker)
   i18n.js, locales/en.js   language detection, t(), date names, tag labels; English dictionary
   parse.js         set-notation parser, shared with the Worker
   manifest.webmanifest, icon-*.png   home-screen app on iPad
@@ -116,8 +127,11 @@ src/worker.js      API: /api/auth/*, /api/account/*, /api/admin/*, /api/data, /a
 src/auth.js        password hashing, login sessions, reset tokens, password rules
 src/schema.js      D1 schema + migrations (v2 = accounts, v3 = approval/status, no email, v4 = RIR + goal, v5 = language, v6 = session length, v7 = own muscle choices, v8 = AI cost log and cache, v9 = weekly AI insights, v10 = session feedback), run automatically on first request
 data/sessions.json export from v1 (seed for /api/import)
-test/run.mjs       local tests with a fake D1 (npm test)
-wrangler.jsonc     Worker + Assets + D1 binding
+test/run.mjs       local tests with a fake D1 and fake Anthropic API (npm test); --serve PORT [--fake-ai] for a local app
+test/ci.mjs        runs the tests before every deploy ("build" in wrangler.jsonc): a failing test stops the deploy
+test/i18n-keys.mjs collects every Swedish UI text (public/js, coach, server) for the translation check
+.prettierrc.json   formatting for public/js (Prettier, width 120)
+wrangler.jsonc     Worker + Assets + D1 binding; build = tests
 ```
 - `GET /api/data` returns all sessions and plans: `{sessions:[{id,date,tag,note,ex:[{n,s}]}], plans:[{date,tag,note,done,ex:[{n,s}]}]}`.
 - `PUT/DELETE /api/sessions/:id`, `PUT/DELETE /api/plans/:date`. On save, the Worker stores the raw text and re-parses it into `sets`.
@@ -128,7 +142,7 @@ wrangler.jsonc     Worker + Assets + D1 binding
 1. **Storage & Databases → D1 → Create database**, name it `traningslogg`. Copy its **Database ID** into `wrangler.jsonc` (`database_id`).
 2. **Workers & Pages → Create → Import a repository**, pick `traningslogg`. Keep the defaults (deploy command `npx wrangler deploy`).
 3. Open the app URL (`traningslogg.<account>.workers.dev`) and turn on **Access** for it (Workers & Pages → traningslogg → Access; protect production and preview). Only then tap **Importera pass**.
-4. Every push to `main` deploys automatically.
+4. Every push to `main` deploys automatically, after the tests pass (`node test/ci.mjs` as the Wrangler build step; Node from `.node-version`).
 
 ## Accounts and security
 - **No email.** Anyone can register with first name, last name, email and a strong password (≥12 characters, ≥3 of lower/upper/digit/symbol, not containing their name/email or common words). New accounts are **pending** until an admin approves them.

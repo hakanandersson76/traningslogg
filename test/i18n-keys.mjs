@@ -1,8 +1,11 @@
 // Collects every Swedish source text that the UI can show, so the test can check
 // that each locale has a translation. Swedish is the key (see public/i18n.js).
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+// All app modules under public/js (the UI code), as one string.
+const readDir = (d) => readdirSync(new URL("../" + d, import.meta.url), { withFileTypes: true })
+  .flatMap((e) => (e.isDirectory() ? readDir(d + "/" + e.name) : e.name.endsWith(".js") ? [read(d + "/" + e.name)] : []));
 
 // Read a JS string literal starting at src[i] (" ' or `). Returns [value, end] or
 // null when it is a template with ${…} (dynamic, cannot be a key).
@@ -80,7 +83,7 @@ function after(src, re) {
 
 export function collectKeys() {
   const html = read("public/index.html");
-  const script = html.slice(html.indexOf('<script type="module">'));
+  const script = readDir("public/js").join("\n");
   const coach = read("public/coach.js");
   const server = read("src/worker.js") + read("src/auth.js") + read("src/ai.js");
   const keys = new Set();
@@ -90,13 +93,13 @@ export function collectKeys() {
   add(fromCalls(script, ["_", "_n"]));
   add(fromCalls(coach, ["tx"]));
   // Texts stored first and translated where they are shown.
-  add(after(script, /\bt:/g)); // flash / authMsg / notes
-  add(after(script, /(?:setSync|setA\("\w+",)\(?/g));
+  add(after(script, /\bt:\s*/g)); // flash / authMsg / notes
+  add(after(script, /(?:setSync\(\s*|setA\(\s*"\w+",\s*)/g));
   add(after(script, /(?:STATUS|PW_RULES)=[^;]*?\["?/g));
-  add([...script.matchAll(/const STATUS=\{([^}]*)\}/g)].flatMap((m) => [...m[1].matchAll(/\["([^"]+)"/g)].map((x) => x[1])));
-  add([...script.matchAll(/const PW_RULES=\[(.*?)\];/g)].flatMap((m) => [...m[1].matchAll(/\["([^"]+)"/g)].map((x) => x[1])));
-  add([...script.matchAll(/btn\("[^"]+",x,([^)]*)\)/g)].flatMap((m) => [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]).filter((s) => !/^(pri|dan)$/.test(s))));
-  add([...script.matchAll(/\|\|"([^"]+)"/g)].map((m) => m[1])); // e.message||"…"
+  add([...script.matchAll(/const STATUS\s*=\s*\{([^}]*)\}/g)].flatMap((m) => [...m[1].matchAll(/\[\s*"([^"]+)"/g)].map((x) => x[1])));
+  add([...script.matchAll(/const PW_RULES\s*=\s*\[([\s\S]*?)\];/g)].flatMap((m) => [...m[1].matchAll(/\[\s*"([^"]+)"/g)].map((x) => x[1])));
+  add([...script.matchAll(/btn\(\s*"[^"]+",\s*x,\s*([^)]*)\)/g)].flatMap((m) => [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]).filter((s) => !/^(pri|dan)$/.test(s))));
+  add([...script.matchAll(/\|\|\s*"([^"]+)"/g)].map((m) => m[1])); // e.message||"…"
   add(after(coach, /\bt: /g)); // SOURCES
   add(after(coach, /\blabel: /g)); // GOALS
   add(["Tumregel"]);
