@@ -1,19 +1,8 @@
 import { HOME_SOURCES, homeStats, mondayOf } from "../../home.js";
 import { months, t as _, tagName, tn as _n } from "../../i18n.js";
 import { S } from "../state.js";
-import { coachNow, typeNote, typePicker } from "../data.js";
-import {
-  TODAY,
-  addD,
-  chip,
-  copyBtn,
-  esc,
-  fmt,
-  isoWeek,
-  nice,
-  pd,
-  srcHTML,
-} from "../util.js";
+import { coachNow, nextName, typeNote, typePicker } from "../data.js";
+import { TODAY, addD, chip, copyBtn, esc, fmt, isoWeek, nice, pd, srcHTML } from "../util.js";
 import { fbCard } from "./feedback.js";
 import { insightHTML, loadInsight } from "./insight.js";
 
@@ -26,27 +15,18 @@ export function renderHome() {
     r = coachNow(),
     n = r.next,
     w = s.week;
-  const planned = S.plans.filter(
-    (p) => !p.done && p.date >= TODAY && mondayOf(p.date) === mondayOf(TODAY),
-  ).length;
-  const kg = (x) =>
-    x >= 10000
-      ? _("{n} ton", { n: fmt(Math.round(x / 100) / 10) })
-      : _("{n} kg", { n: fmt(x) });
+  const planned = S.plans.filter((p) => !p.done && p.date >= TODAY && mondayOf(p.date) === mondayOf(TODAY)).length;
+  const kg = (x) => (x >= 10000 ? _("{n} ton", { n: fmt(Math.round(x / 100) / 10) }) : _("{n} kg", { n: fmt(x) }));
   // One message, the most useful right now.
   let nudge;
   if (s.gap != null && s.gap >= 10)
-    nudge = _(
-      "Välkommen tillbaka! Det har gått {d} dagar. Ett kort pass räknas – coachen börjar lite lättare.",
-      { d: s.gap },
-    );
+    nudge = _("Välkommen tillbaka! Det har gått {d} dagar. Ett kort pass räknas – coachen börjar lite lättare.", {
+      d: s.gap,
+    });
   else if (w.met) nudge = _("Veckans mål är klart – allt nu är bonus. Snyggt!");
   else if (s.fresh === "week" && !w.done)
-    nudge = _(
-      "Ny vecka, nystart. Bestäm nu vilka dagar du tränar – en plan gör att det blir av.",
-    );
-  else if (s.fresh === "month")
-    nudge = _("Ny månad – ett bra läge att sätta fart igen.");
+    nudge = _("Ny vecka, nystart. Bestäm nu vilka dagar du tränar – en plan gör att det blir av.");
+  else if (s.fresh === "month") nudge = _("Ny månad – ett bra läge att sätta fart igen.");
   else if (s.streak.atRisk)
     nudge = _n(
       s.streak.current,
@@ -64,12 +44,7 @@ export function renderHome() {
       a: w.left,
       d: w.daysLeft,
     });
-  const when =
-    n.date === TODAY
-      ? _("idag")
-      : n.date === addD(TODAY, 1)
-        ? _("i morgon")
-        : nice(n.date);
+  const when = n.date === TODAY ? _("idag") : n.date === addD(TODAY, 1) ? _("i morgon") : nice(n.date);
   const dots = Array.from(
     { length: Math.max(w.target, w.done) },
     (_x, i) => `<i class="${i < w.done ? "on" : ""}"></i>`,
@@ -83,7 +58,7 @@ export function renderHome() {
       <p class="muted">${w.met ? _("Klart den här veckan.") : _n(w.daysLeft, "{n} dag kvar av veckan.", "{n} dagar kvar av veckan.")}</p></section>
     <section class="card"><span class="muted">${_("Svit")}</span><div class="big">${s.streak.current}<small> ${_n(s.streak.current, "vecka i rad", "veckor i rad")}</small></div>
       <p class="muted">${_("Veckor med minst ett pass. Ditt rekord: {n}.", { n: s.streak.best })}</p></section>
-    <section class="card next"><span class="muted">${_("Nästa pass, {when}", { when })}</span><div class="big">${chip(n.tag)} ${tagName(n.tag)}</div>${typePicker(n)}${typeNote(n)}
+    <section class="card next"><span class="muted">${_("Nästa pass, {when}", { when })}</span><div class="big">${chip(n.tag)} ${nextName(n)}</div>${typePicker(n)}${typeNote(n)}
       <p class="muted">${_("{e} övningar · cirka {m} min", { e: r.plan.length, m: r.plan.minutes })}</p>
       <div class="row"><button class="pri" data-act="cstart">${_("Starta passet")}</button><button data-act="cplan">${_("Lägg i planen")}</button>${copyBtn()}</div>
       ${!planned && !w.met ? `<p class="muted" style="margin:8px 0 0;font-size:14px">${_("Inget pass planerat resten av veckan.")} <a href="#plan">${_("Planera")}</a></p>` : ""}</section>

@@ -9,7 +9,7 @@ import worker from "../src/worker.js";
 import { _resetForTests } from "../src/schema.js";
 import { hashPassword } from "../src/auth.js";
 import { parseSessionText, parseSets } from "../public/parse.js";
-import { coachReport, nextTarget, history, groupOf, effectiveTag, isCompound, SOURCES, weeklyVolume, allocSets, proposeSession, sessionMinutes, sessionFeedback, volumeTarget } from "../public/coach.js";
+import { coachReport, splitMode, abTemplates, abVariant, nextType, nextTarget, history, groupOf, effectiveTag, isCompound, SOURCES, weeklyVolume, allocSets, proposeSession, sessionMinutes, sessionFeedback, volumeTarget } from "../public/coach.js";
 import { setLang, detectLang, t as tr, tn, fmtNum, LANGS, _dicts } from "../public/i18n.js";
 import { collectKeys } from "./i18n-keys.mjs";
 import { homeStats } from "../public/home.js";
@@ -303,6 +303,10 @@ assert((await anna("/api/me")).body.user.sessionMin === 40, "new users: 40 min s
 r = await put(anna, "/api/account/session-length", { minutes: 35 });
 assert(r.status === 200 && r.body.user.sessionMin === 35 && (await anna("/api/me")).body.user.sessionMin === 35, "session length can be changed");
 assert((await put(anna, "/api/account/session-length", { minutes: 5 })).status === 400 && (await put(anna, "/api/account/session-length", { minutes: "x" })).status === 400, "unreasonable session length refused");
+r = await put(anna, "/api/account/split", { split: "ab" });
+assert(r.status === 200 && r.body.user.split === "ab" && (await put(anna, "/api/account/split", { split: "x" })).status === 400, "split: can be set to full body A/B; unknown refused");
+r = await put(anna, "/api/account/split", { split: "auto" });
+assert(r.body.user.split === "auto", "split: back to automatic");
 // language
 assert((await anna("/api/me")).body.user.lang === "", "default language: follow the device");
 r = await put(anna, "/api/account/lang", { lang: "en" });
@@ -407,7 +411,7 @@ assert(ps[0].ex[1].n === "Preacher curl (hantel)" && ps[0].ex.length === 4, "pas
 assert(ps[1].tag === "NK" && ps[1].ex[0].n === "Hip abductor x2", "paste: second session, UK→NK, x2 stays in name");
 assert(JSON.stringify(parseSets("6@22,5 kg, 7@20KG, 4@15")) === JSON.stringify([{ r: 6, w: 22.5 }, { r: 7, w: 20 }, { r: 4, w: 15 }]), "kg optional and case-insensitive");
 const seedS = JSON.parse(await readFile("data/sessions.json", "utf8")).sessions.map((s) => ({ id: s.id, date: s.date, tag: s.tag, ex: s.exercises.map((e) => ({ n: e.name, s: e.sets })) }));
-const rep = coachReport(seedS, "2026-11-22");
+const rep = coachReport(seedS, "2026-11-22", "muscle", 0, { split: "ul" });
 assert(rep.next.tag === "NK" && !rep.next.rest, `coach: legs due after ${rep.next.gl} days → NK`);
 assert(rep.plan.length >= 3 && rep.plan.every((p) => groupOf(p.n) === "ben" || groupOf(p.n) === "core"), "coach: proposed NK session uses leg/core exercises");
 const calf = rep.plan.find((p) => p.from === "Vadpress (maskin)");
@@ -416,7 +420,14 @@ assert(nextTarget(history(seedS).get("Vadpress (maskin)"), "2026-11-24", "muscle
 const H = (s, rir = null, date = "2026-01-01") => history([{ date, ex: [{ n: "Bänkpress", s, r: rir }] }]).get("Bänkpress");
 assert(isCompound("Bänkpress (incline)") && !isCompound("Tricepspress (kabelmaskin)") && !isCompound("Vadpress (maskin)") && !isCompound("Preacher curl"), "coach: compound vs isolation");
 assert(nextTarget(H("10@20"), "2026-01-05", "muscle", "Bänkpress").target === "6@22,5", "coach (muskler, 6–10): 10 reps → +2,5 kg and back to 6");
-assert(nextTarget(H("7@20"), "2026-01-05", "muscle", "Bänkpress").target === "8@20", "coach: inside range → +1 rep");
+assert(nextTarget(H("7@20"), "2026-01-05", "muscle", "Bänkpress").target === "7@20" && nextTarget(H("7@20"), "2026-01-05", "muscle", "Bänkpress").kind === "repeat", "progression: inside range, done once → repeat");
+{
+  const H3 = (...ss) => history(ss.map((s, i) => ({ date: "2026-01-0" + (1 + i * 2), ex: [{ n: "Bänkpress", s }] }))).get("Bänkpress");
+  assert(nextTarget(H3("7@20", "7@20"), "2026-01-07", "muscle", "Bänkpress").target === "8@20", "progression: same reps twice in a row → +1 rep");
+  assert(nextTarget(H3("8@20", "7@20"), "2026-01-07", "muscle", "Bänkpress").target === "8@20", "progression: 7+ reps done twice (8, then 7) → 8");
+  assert(nextTarget(H3("6@20", "7@20"), "2026-01-07", "muscle", "Bänkpress").target === "7@20", "progression: just went up a rep → repeat it once");
+  assert(nextTarget(H3("7@20"), "2026-01-05", "muscle", "Bänkpress", { rule: "each" }).target === "8@20", "progression: old rule still available (+1 every time)");
+}
 assert(nextTarget(H("7@20", 3), "2026-01-05", "muscle", "Bänkpress").target === "9@20", "coach: felt easy (3 kvar) → +2 reps");
 assert(nextTarget(H("8@20", 4), "2026-01-05", "muscle", "Bänkpress").target === "6@22,5", "coach: easy near top of range → more weight");
 assert(nextTarget(H("4@20", 0), "2026-01-05", "muscle", "Bänkpress").kind === "lower", "coach: below range with 0 kvar → lower the weight");
@@ -470,7 +481,7 @@ assert(!legs35.dropped.length && legs35.filter((x) => groupOf(x.n) === "ben").le
   const H2 = (...ss) => history(ss.map((s, i) => ({ date: "2026-11-" + String(10 + i * 3).padStart(2, "0"), ex: [{ n: "Bänkpress (incline)", s }] }))).get("Bänkpress (incline)");
   const nt = (...ss) => nextTarget(H2(...ss), "2026-11-25", "muscle", "Bänkpress (incline)");
   const a1 = nt("6@20", "3@25, 8@20");
-  assert(a1.target === "9@20" && /3@25 var för tungt/.test(a1.why), "progression: a heavier attempt below the range is not the working weight (3@25 then 8@20 → 9@20)");
+  assert(a1.target === "8@20" && /3@25 var för tungt/.test(a1.why), "progression: a heavier attempt below the range is not the working weight (3@25 then 8@20 builds on 8@20)");
   assert(nt("8@20", "3@25").target === "6@22,5", "progression: no set in the range → weight from estimated 1RM, rounded down");
   assert(nt("8@20", "5@20").target === "6@20", "progression: one rep short of the range keeps the weight");
   assert(nt("8@20", "10@20").target === "6@22,5", "progression: top of the range → more weight");
@@ -479,7 +490,7 @@ assert(!legs35.dropped.length && legs35.filter((x) => groupOf(x.n) === "ben").le
   const extra = { id: "2026-11-24-fb", date: "2026-11-24", tag: "ÖK", note: "", ex: [{ n: "Bänkpress (incline)", s: "3@25, 8@20" }, { n: "Landmine press", s: "10@20" }, { n: "Kabelrodd", s: "12@50, 10@50" }] };
   const f = sessionFeedback([...seedS, extra], "2026-11-24-fb", "muscle");
   const it = (n) => f.items.find((x) => x.n === n);
-  assert(it("Landmine press").status === "new" && it("Bänkpress (incline)").got === "8@20" && it("Bänkpress (incline)").next === "9@20", "feedback: compares the set in the rep range; new exercise noted; next target given");
+  assert(it("Landmine press").status === "new" && it("Bänkpress (incline)").got === "8@20" && it("Bänkpress (incline)").next === "8@20", "feedback: compares the set in the rep range; new exercise noted; next target given");
   assert(["pr", "beat"].includes(it("Kabelrodd").status) && f.records >= 0 && f.totalSets === 5 && f.muscles.find((m) => m.m === "rygg").v === 2, "feedback: above target recognised; sets and muscles counted");
   assert(sessionFeedback(seedS, "nope") === null, "feedback: unknown session → null");
 }
@@ -502,6 +513,30 @@ assert(!legs35.dropped.length && legs35.filter((x) => groupOf(x.n) === "ben").le
   const nk = proposeSession(upOnly, "NK", "2026-11-29", "muscle", 35), hk = proposeSession(upOnly, "HK", "2026-11-29", "muscle", 35);
   assert(nk.length >= 4 && nk.every((x) => ["ben", "core"].includes(groupOf(x.n))) && hk.some((x) => groupOf(x.n) === "ben") && hk.some((x) => groupOf(x.n) === "bröst"), "type: a type never done before gets a ready-made workout");
   assert(proposeSession([], "ÖK", "2026-11-29", "muscle", 35).length >= 4, "type: ready-made workout even without any history");
+}
+{
+  // Full body A/B
+  assert(splitMode(seedS, "2026-11-29") === "ab" && splitMode(seedS, "2026-11-29", "ul") === "ul", "split: auto → A/B at ~2 sessions a week; can be fixed");
+  const busy = [...Array(30)].map((_, i) => ({ date: new Date(Date.UTC(2026, 10, 28) - i * 2 * 864e5).toISOString().slice(0, 10), tag: i % 2 ? "ÖK" : "NK", ex: [] }));
+  assert(splitMode(busy, "2026-11-29") === "ul", "split: auto → upper/lower at 3+ sessions a week");
+  const ab = coachReport(seedS, "2026-11-29", "muscle", 35);
+  assert(ab.mode === "ab" && ab.next.tag === "HK" && ["A", "B"].includes(ab.next.variant) && /två gånger i veckan/.test(ab.next.why), "A/B: full body suggested, with variant and reason");
+  const t = abTemplates(history(seedS), "2026-11-29");
+  const prim = (v) => t[v].map((x) => musclesOf0(x.n));
+  assert(prim("A")[0] === "framlår" && prim("B")[0] === "säte" && ["bröst", "rygg", "framlår"].every((m) => prim("A").includes(m) && prim("B").includes(m)), "A/B: both train the big muscles, different leg focus");
+  const same = ["rygg", "bröst"].filter((m) => t.A.find((x) => musclesOf0(x.n) === m).n === t.B.find((x) => musclesOf0(x.n) === m).n);
+  assert(same.length === 0, "A/B: a muscle in both gets different exercises in A and B");
+  const pa = coachReport(seedS, "2026-11-29", "muscle", 35, { variant: "A" }).plan;
+  assert(pa.minutes <= 35 && pa.some((x) => x.n === t.A[0].n), "A/B: variant A built from template A and fits the time");
+  const done = (v, date) => ({ date, tag: "HK", ex: t[v].map((x) => ({ n: x.n, s: "8@20" })) });
+  assert(abVariant([...seedS, done("A", "2026-11-27")], "2026-11-29") === "B" && abVariant([...seedS, done("B", "2026-11-27")], "2026-11-29") === "A", "A/B: alternates from the last full body session's exercises");
+  assert(abVariant([], "2026-11-29") === "A", "A/B: starts with A");
+  const y = coachReport([...seedS, done("A", "2026-11-28")], "2026-11-29", "muscle", 35);
+  assert(y.next.rest && /48 timmar/.test(y.next.restWhy), "A/B: full body yesterday → rest day suggested");
+  const ul = coachReport(seedS, "2026-11-29", "muscle", 35, { split: "ul" });
+  assert(ul.mode === "ul" && !ul.next.variant, "split: upper/lower can be chosen");
+  const pk = coachReport(seedS, "2026-11-29", "muscle", 35, { tag: "NK" });
+  assert(pk.next.tag === "NK" && !pk.next.variant && pk.next.suggested === "HK", "A/B: picking lower body still works");
 }
 const legs20 = proposeSession(seedS, "NK", "2026-11-25", "muscle", 20);
 assert(legs20.minutes <= 20 && legs20.dropped[0] === "Plankan" && legs20.filter((x) => x.sets === 1).length >= legs20.length - 1, "coach: very short: one set each, core left out first");

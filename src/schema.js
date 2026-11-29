@@ -137,6 +137,13 @@ const V10 = [
 export const SCHEMA_VERSION = 10;
 
 let ready = null;
+// Version 11: training split per user. 'auto' = full body A/B when training about
+// twice a week or less, otherwise upper/lower; 'ab' and 'ul' fix it.
+const V11 = [
+  `ALTER TABLE users ADD COLUMN split TEXT NOT NULL DEFAULT 'auto'`,
+  `INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '11')`,
+];
+
 export function ensureSchema(db) {
   ready ??= migrate(db).catch((e) => {
     ready = null;
@@ -159,6 +166,7 @@ async function migrate(db) {
   if (v < 8) await db.batch(V8.map((s) => db.prepare(s)));
   if (v < 9) await db.batch(V9.map((s) => db.prepare(s)));
   if (v < 10) await db.batch(V10.map((s) => db.prepare(s)));
+  if (v < 11) await db.batch(V11.map((s) => db.prepare(s)));
 }
 
 // Create the admin account on first start (from the ADMIN_EMAIL and

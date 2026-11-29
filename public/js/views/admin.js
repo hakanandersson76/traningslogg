@@ -6,22 +6,8 @@ import { esc, fmt, nice } from "../util.js";
 
 export function taskText(t) {
   const p = [];
-  if (t.pending)
-    p.push(
-      _n(
-        t.pending,
-        "{n} konto som väntar på godkännande",
-        "{n} konton som väntar på godkännande",
-      ),
-    );
-  if (t.resets)
-    p.push(
-      _n(
-        t.resets,
-        "{n} begäran om nytt lösenord",
-        "{n} begäranden om nytt lösenord",
-      ),
-    );
+  if (t.pending) p.push(_n(t.pending, "{n} konto som väntar på godkännande", "{n} konton som väntar på godkännande"));
+  if (t.resets) p.push(_n(t.resets, "{n} begäran om nytt lösenord", "{n} begäranden om nytt lösenord"));
   return p.join(_(" och "));
 }
 export function taskBar() {
@@ -54,8 +40,7 @@ export const STATUS = {
 };
 export function renderAdmin() {
   if (!S.adminData) return `<p class="muted">${_("Hämtar…")}</p>`;
-  if (S.adminData.error)
-    return `<p class="flash err">${esc(_(S.adminData.error))}</p>`;
+  if (S.adminData.error) return `<p class="flash err">${esc(_(S.adminData.error))}</p>`;
   const dt = (s) => (s ? s.slice(0, 16).replace("T", " ") : "–");
   const u = S.adminData.users,
     t = S.adminData.tasks || {};
@@ -74,13 +59,9 @@ export function renderAdmin() {
       const s = STATUS[x.status] || [x.status, ""];
       const task = x.status === "pending" || x.reset_requested_at;
       let acts = "";
-      if (x.id === S.adminData.me)
-        acts = `<span class="muted">${_("Du")}</span>`;
+      if (x.id === S.adminData.me) acts = `<span class="muted">${_("Du")}</span>`;
       else if (x.status === "pending")
-        acts =
-          btn("approve", x, "Godkänn", "pri") +
-          btn("reject", x, "Avslå") +
-          btn("ban", x, "Spärra", "dan");
+        acts = btn("approve", x, "Godkänn", "pri") + btn("reject", x, "Avslå") + btn("ban", x, "Spärra", "dan");
       else if (x.status === "active")
         acts =
           btn(
@@ -91,15 +72,8 @@ export function renderAdmin() {
           ) +
           btn("freeze", x, "Frys") +
           btn("ban", x, "Spärra", "dan") +
-          btn(
-            "role",
-            x,
-            x.role === "admin" ? "Ta bort admin" : "Gör till admin",
-          );
-      else if (x.status === "frozen")
-        acts =
-          btn("unfreeze", x, "Aktivera", "pri") +
-          btn("ban", x, "Spärra", "dan");
+          btn("role", x, x.role === "admin" ? "Ta bort admin" : "Gör till admin");
+      else if (x.status === "frozen") acts = btn("unfreeze", x, "Aktivera", "pri") + btn("ban", x, "Spärra", "dan");
       else if (x.status === "banned") acts = btn("unban", x, "Häv spärr");
       return `<tr class="${task ? "hl" : ""}"><td>${esc(x.first_name + " " + x.last_name)}</td><td>${esc(x.email)}</td>
     <td>${x.role === "admin" ? `<span class="tag2 y">${_("Admin")}</span> ` : ""}<span class="tag2 ${s[1]}">${_(s[0])}</span>${x.reset_requested_at ? ` <span class="tag2 r">${_("Vill ha nytt lösenord")}</span>` : ""}</td>
@@ -143,10 +117,7 @@ export async function aiSuggest(names) {
           Object.keys(r.suggestions).length,
           "AI föreslog muskler för {n} övning. Kontrollera och godkänn.",
           "AI föreslog muskler för {n} övningar. Kontrollera och godkänn.",
-        ) +
-        (miss.length
-          ? " " + _("Ingen gissning för: {list}.", { list: miss.join(", ") })
-          : ""),
+        ) + (miss.length ? " " + _("Ingen gissning för: {list}.", { list: miss.join(", ") }) : ""),
     };
   } catch (e) {
     S.flash = { k: "err", t: e.message || "Något gick fel." };

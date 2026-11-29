@@ -9,11 +9,7 @@ import { syncEd } from "./views/editor.js";
 export const cacheKey = () => (S.me ? "gymlog-cache-" + S.me.id : null);
 export function save() {
   try {
-    if (cacheKey())
-      localStorage.setItem(
-        cacheKey(),
-        JSON.stringify({ s: S.sessions, p: S.plans, m: S.muscles }),
-      );
+    if (cacheKey()) localStorage.setItem(cacheKey(), JSON.stringify({ s: S.sessions, p: S.plans, m: S.muscles }));
   } catch (e) {}
 }
 export function restoreCache() {
@@ -38,11 +34,7 @@ export async function api(path, opt = {}) {
     credentials: "same-origin",
     ...opt,
   });
-  if (
-    r.redirected ||
-    r.type === "opaqueredirect" ||
-    !(r.headers.get("content-type") || "").includes("json")
-  )
+  if (r.redirected || r.type === "opaqueredirect" || !(r.headers.get("content-type") || "").includes("json"))
     throw { code: "auth" };
   const j = await r.json();
   if (r.status === 401 && j.auth) {
@@ -90,32 +82,19 @@ export async function load() {
     render();
     return true;
   } catch (e) {
-    setSync(
-      e.code === "auth"
-        ? ""
-        : S.sessions.length
-          ? "Offline: visar sparad kopia"
-          : "Når inte servern",
-    );
+    setSync(e.code === "auth" ? "" : S.sessions.length ? "Offline: visar sparad kopia" : "Når inte servern");
     return false;
   }
 }
 export async function write(path, data, reload = true) {
   try {
     setSync("Sparar…");
-    await api(
-      path,
-      data === null
-        ? { method: "DELETE" }
-        : { method: "PUT", body: JSON.stringify(data) },
-    );
+    await api(path, data === null ? { method: "DELETE" } : { method: "PUT", body: JSON.stringify(data) });
     if (reload) await load();
     setSync("Sparat");
     return true;
   } catch (e) {
-    setSync(
-      e.code === "auth" ? "" : e.message || "Kunde inte spara, försök igen",
-    );
+    setSync(e.code === "auth" ? "" : e.message || "Kunde inte spara, försök igen");
     return false;
   }
 }

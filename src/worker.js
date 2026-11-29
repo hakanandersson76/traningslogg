@@ -214,6 +214,12 @@ async function handleAccount(request, env, url, db, user, action) {
     await db.prepare("UPDATE users SET session_min = ?2 WHERE id = ?1").bind(user.id, m).run();
     return json({ ok: true, user: await meOut(db, { ...user, session_min: m }) });
   }
+  if (action === "split" && request.method === "PUT") {
+    const b = (await readBody(request)) || {};
+    if (!["auto", "ab", "ul"].includes(b.split)) return bad("Välj automatiskt, helkropp A/B eller över-/underkropp.");
+    await db.prepare("UPDATE users SET split = ?2 WHERE id = ?1").bind(user.id, b.split).run();
+    return json({ ok: true, user: await meOut(db, { ...user, split: b.split }) });
+  }
   if (action === "lang" && request.method === "PUT") {
     const b = (await readBody(request)) || {};
     const lang = b.lang ?? "";

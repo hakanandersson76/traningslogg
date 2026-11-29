@@ -21,8 +21,7 @@ export async function boot() {
     S.resetToken = q.get("reset");
     S.authMode = "reset";
   }
-  if (q.toString())
-    history.replaceState(null, "", location.pathname + location.hash);
+  if (q.toString()) history.replaceState(null, "", location.pathname + location.hash);
   try {
     const r = await fetch("/api/me", { credentials: "same-origin" });
     if (r.ok) {
@@ -69,8 +68,7 @@ export function render() {
   $("adminbadge").textContent = tn;
   $("usertab").textContent = S.me.firstName || _("Inställningar");
   renderTop();
-  for (const a of document.querySelectorAll("#tabs a"))
-    a.classList.toggle("on", a.dataset.v === S.view);
+  for (const a of document.querySelectorAll("#tabs a")) a.classList.toggle("on", a.dataset.v === S.view);
   const f =
     {
       home: renderHome,
@@ -83,9 +81,7 @@ export function render() {
       admin: renderAdmin,
     }[S.view] || renderPlan;
   $("main").innerHTML =
-    (S.flash
-      ? `<div class="flash ${S.flash.k}">${esc(_(S.flash.t))}</div>`
-      : "") +
+    (S.flash ? `<div class="flash ${S.flash.k}">${esc(_(S.flash.t))}</div>` : "") +
     (S.copyBox !== null
       ? `<div class="copybox"><label for="copybox">${_("Markera och kopiera")}</label><textarea id="copybox" readonly>${esc(S.copyBox)}</textarea><button class="sm" data-act="copyclose">${_("Stäng")}</button></div>`
       : "") +
@@ -93,18 +89,7 @@ export function render() {
 }
 export function route() {
   const h = location.hash.slice(1);
-  S.view = [
-    "home",
-    "plan",
-    "coach",
-    "log",
-    "history",
-    "progress",
-    "settings",
-    "admin",
-  ].includes(h)
-    ? h
-    : "home";
+  S.view = ["home", "plan", "coach", "log", "history", "progress", "settings", "admin"].includes(h) ? h : "home";
   if (S.view !== "admin") S.resetLink = null;
   if (S.view === "admin" && S.me?.role !== "admin") S.view = "home";
   if (S.view !== "log") S.ed = null;

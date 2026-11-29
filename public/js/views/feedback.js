@@ -101,8 +101,6 @@ export function fbCard() {
   const s = homeStats(S.sessions, TODAY);
   const week =
     _("veckans mål {a}/{b}", { a: s.week.done, b: s.week.target }) +
-    (s.streak.current
-      ? " · " + _n(s.streak.current, "svit {n} vecka", "svit {n} veckor")
-      : "");
+    (s.streak.current ? " · " + _n(s.streak.current, "svit {n} vecka", "svit {n} veckor") : "");
   return `<section class="panel fbcard">${feedbackHTML(S.fbNow, { card: true, busy: S.fbNow.state === "busy", error: S.fbNow.error, week })}</section>`;
 }

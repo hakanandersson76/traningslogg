@@ -66,10 +66,13 @@ export const coachNow = () =>
     swaps: S.swaps,
     focus: focusNow(),
     tag: typePicked(),
+    split: S.me?.split ?? "auto",
   });
+// "Helkropp A" when the coach runs full body A/B, else the type's name.
+export const nextName = (n) => tagName(n.tag) + (n.variant ? " " + n.variant : "");
 // Three ready-made types to choose from; the coach's suggestion is marked.
 export const typePicker = (n) =>
-  `<div class="seg typepick" role="group" aria-label="${_("Typ av pass")}">${["HK", "ÖK", "NK"].map((t) => `<button class="${n.tag === t ? "on" : ""}" data-act="ctype" data-t="${t}" data-s="${n.suggested}" title="${tagName(t)}"><span class="long">${tagName(t)}</span><span class="short">${tagShort(t)}</span>${n.suggested === t ? ` <small>★</small>` : ""}</button>`).join("")}</div>`;
+  `<div class="seg typepick" role="group" aria-label="${_("Typ av pass")}">${["HK", "ÖK", "NK"].map((t) => `<button class="${n.tag === t ? "on" : ""}" data-act="ctype" data-t="${t}" data-s="${n.suggested}" title="${tagName(t)}"><span class="long">${tagName(t)}${t === "HK" && n.mode === "ab" && n.variant && n.tag === "HK" ? " " + n.variant : ""}</span><span class="short">${tagShort(t)}</span>${n.suggested === t ? ` <small>★</small>` : ""}</button>`).join("")}</div>`;
 export const typeNote = (n) =>
   `<p class="muted" style="margin:6px 0 0;font-size:13px">${n.chosen ? _("Ditt val. ★ = coachens förslag.") : _("★ = coachens förslag. Tryck för att välja en annan typ.")}</p>`;
 export function coachTarget(n, date) {

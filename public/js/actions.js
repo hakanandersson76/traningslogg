@@ -4,28 +4,13 @@ import { musclesOf, setMuscleOverrides } from "../muscles.js";
 import { parseSessionText, parseSets } from "../parse.js";
 import { S } from "./state.js";
 import { api, cacheKey, load, runImport, setSync, write } from "./api.js";
-import {
-  canon,
-  coachNow,
-  coachText,
-  copyText,
-  fromTag,
-  pickType,
-  sameSession,
-  saveSwaps,
-} from "./data.js";
+import { canon, coachNow, coachText, copyText, fromTag, pickType, sameSession, saveSwaps } from "./data.js";
 import { afterLogin, render } from "./main.js";
 import { $, TODAY, esc, monday, nice, pd } from "./util.js";
 import { aiSuggest, loadAdmin } from "./views/admin.js";
 import { rulesHTML } from "./views/auth.js";
 import { saveMuscles } from "./views/coach.js";
-import {
-  applyPaste,
-  edToText,
-  rerow,
-  syncEd,
-  textToEd,
-} from "./views/editor.js";
+import { applyPaste, edToText, rerow, syncEd, textToEd } from "./views/editor.js";
 import { requestFeedback } from "./views/feedback.js";
 import { loadInsight } from "./views/insight.js";
 import { chooseLang, rememberLang } from "./views/settings.js";
@@ -133,6 +118,16 @@ document.addEventListener("submit", async (ev) => {
       render();
       return;
     }
+    if (k === "split") {
+      const r = await api("account/split", {
+        method: "PUT",
+        body: JSON.stringify({ split: v.split }),
+      });
+      S.me = r.user;
+      S.flash = { k: "ok", t: _("Upplägget är sparat. Coachen anpassar sina förslag.") };
+      render();
+      return;
+    }
     if (k === "goal") {
       const r = await api("account/goal", {
         method: "PUT",
@@ -176,11 +171,7 @@ document.addEventListener("submit", async (ev) => {
     if (S.me) {
       S.flash = { k: "err", t: e.message || "Något gick fel." };
       render();
-    } else
-      setA(
-        e.body?.status === "pending" ? "ok" : "err",
-        e.message || "Något gick fel. Försök igen.",
-      );
+    } else setA(e.body?.status === "pending" ? "ok" : "err", e.message || "Något gick fel. Försök igen.");
   } finally {
     done();
   }
@@ -240,10 +231,7 @@ document.addEventListener("click", async (ev) => {
     S.authMode = "login";
     S.authMsg = {
       k: "ok",
-      t:
-        act === "logout"
-          ? "Du är utloggad."
-          : "Du är utloggad på alla enheter.",
+      t: act === "logout" ? "Du är utloggad." : "Du är utloggad på alla enheter.",
     };
     chooseLang();
     history.replaceState(null, "", location.pathname);
@@ -298,9 +286,7 @@ document.addEventListener("click", async (ev) => {
   }
   const go = ev.target.closest("[data-go]");
   if (go) {
-    S.weekOff = Math.round(
-      (pd(monday(go.dataset.go)) - pd(monday(TODAY))) / 864e5 / 7,
-    );
+    S.weekOff = Math.round((pd(monday(go.dataset.go)) - pd(monday(TODAY))) / 864e5 / 7);
     S.ed = null;
     if (location.hash !== "#plan") location.hash = "plan";
     else render();
@@ -339,9 +325,7 @@ document.addEventListener("click", async (ev) => {
         done: null,
       })
     ) {
-      S.weekOff = Math.round(
-        (pd(monday(n.date)) - pd(monday(TODAY))) / 864e5 / 7,
-      );
+      S.weekOff = Math.round((pd(monday(n.date)) - pd(monday(TODAY))) / 864e5 / 7);
       location.hash = "plan";
     }
     return;
@@ -359,9 +343,7 @@ document.addEventListener("click", async (ev) => {
       S.ed.pasteText = t;
       S.ed.pasteMsg = _("Hämtat från urklipp. Tryck Fyll i.");
     } catch (e) {
-      S.ed.pasteMsg = _(
-        "Kunde inte läsa urklipp. Håll fingret i rutan och välj Klistra in.",
-      );
+      S.ed.pasteMsg = _("Kunde inte läsa urklipp. Håll fingret i rutan och välj Klistra in.");
     }
     render();
     return;
@@ -394,10 +376,7 @@ document.addEventListener("click", async (ev) => {
               })
             : "")
         : found[0].date
-          ? _(
-              "Fyllde i {e} övningar och {s} set. Kontrollera och tryck Spara pass.",
-              { e: nEx, s: nSets },
-            )
+          ? _("Fyllde i {e} övningar och {s} set. Kontrollera och tryck Spara pass.", { e: nEx, s: nSets })
           : _(
               "Fyllde i {e} övningar och {s} set (inget datum i texten, behåller {d}). Kontrollera och tryck Spara pass.",
               { e: nEx, s: nSets, d: nice(S.ed.date) },
@@ -479,12 +458,7 @@ document.addEventListener("click", async (ev) => {
     return;
   }
   if (a === "insnew") {
-    if (
-      confirm(
-        _("Skapa en ny insikt nu? Nästa automatiska kommer då om en vecka."),
-      )
-    )
-      loadInsight(true);
+    if (confirm(_("Skapa en ny insikt nu? Nästa automatiska kommer då om en vecka."))) loadInsight(true);
     return;
   }
   if (a === "insfocus") {
@@ -502,11 +476,7 @@ document.addEventListener("click", async (ev) => {
     return;
   }
   if (a === "aimus") {
-    const names = [
-      ...new Set(
-        S.sessions.flatMap((s) => (s.ex || []).map((e) => e.n)).filter(Boolean),
-      ),
-    ]
+    const names = [...new Set(S.sessions.flatMap((s) => (s.ex || []).map((e) => e.n)).filter(Boolean))]
       .filter((n) => !musclesOf(n).known && !S.aiSug[n])
       .slice(0, 25);
     if (names.length) aiSuggest(names);
@@ -573,23 +543,18 @@ document.addEventListener("click", async (ev) => {
   } else if (a === "fill") {
     S.ed.tag = b.dataset.t;
     S.ed.ex = fromTag(b.dataset.t, S.ed.date);
-    if (S.ed.kind === "log")
-      S.ed.ex = S.ed.ex.map((e) => ({ n: e.n, s: "", goal: e.s }));
+    if (S.ed.kind === "log") S.ed.ex = S.ed.ex.map((e) => ({ n: e.n, s: "", goal: e.s }));
     render();
   } else if (a === "addrow") {
     S.ed.ex.push({ n: "", s: "" });
     rerow();
-    document
-      .querySelector(`.er[data-i="${S.ed.ex.length - 1}"] input`)
-      ?.focus();
+    document.querySelector(`.er[data-i="${S.ed.ex.length - 1}"] input`)?.focus();
   } else if (a === "rmrow") {
     S.ed.ex.splice(+b.closest(".er").dataset.i, 1);
     rerow();
   } else if (a === "use") {
     const i = +b.closest(".er").dataset.i;
-    S.ed.ex[i].s = S.ed.ex[i].s
-      ? S.ed.ex[i].s + ", " + b.dataset.sg
-      : b.dataset.sg;
+    S.ed.ex[i].s = S.ed.ex[i].s ? S.ed.ex[i].s + ", " + b.dataset.sg : b.dataset.sg;
     rerow();
   } else if (a === "cancel") {
     S.ed = null;
@@ -619,10 +584,7 @@ document.addEventListener("click", async (ev) => {
     copyText(S.ed.text || "", _("Kopierat – klistra in i Anteckningar."));
     return;
   } else if (a === "ccopy") {
-    copyText(
-      coachText(coachNow()),
-      _("Coachens förslag är kopierat – klistra in i Anteckningar."),
-    );
+    copyText(coachText(coachNow()), _("Coachens förslag är kopierat – klistra in i Anteckningar."));
     return;
   } else if (a === "save") {
     if (S.ed.mode === "text") {
@@ -660,9 +622,7 @@ document.addEventListener("click", async (ev) => {
           date: S.ed.date,
           tag: S.ed.tag,
           note: S.ed.note,
-          ex: ex
-            .filter((e) => e.s)
-            .map((e) => ({ n: e.n, s: e.s, r: e.r ?? null })),
+          ex: ex.filter((e) => e.s).map((e) => ({ n: e.n, s: e.s, r: e.r ?? null })),
         })
       ) {
         if (S.ed.planId) {
@@ -693,12 +653,7 @@ document.addEventListener("click", async (ev) => {
       return;
     }
     S.armed = null;
-    if (
-      await write(
-        (S.ed.kind === "plan" ? "plans/" : "sessions/") + S.ed.id,
-        null,
-      )
-    ) {
+    if (await write((S.ed.kind === "plan" ? "plans/" : "sessions/") + S.ed.id, null)) {
       S.ed = null;
       render();
     }
@@ -711,12 +666,7 @@ document.addEventListener("click", async (ev) => {
       .map(
         (s) =>
           `${s.date.slice(2).replace(/-/g, "")}${s.tag ? " " + tagShort(s.tag) : ""}${s.note ? ` (${s.note})` : ""}\n` +
-          (s.ex || [])
-            .map(
-              (e) =>
-                `${e.n} ${e.s}${e.r !== null && e.r !== undefined ? " RIR " + e.r : ""}`,
-            )
-            .join("\n"),
+          (s.ex || []).map((e) => `${e.n} ${e.s}${e.r !== null && e.r !== undefined ? " RIR " + e.r : ""}`).join("\n"),
       )
       .join("\n\n");
     try {

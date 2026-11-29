@@ -1,21 +1,12 @@
 import { getLang, t as _, tagName, tagShort, tn as _n } from "../../i18n.js";
 import { parseSessionText } from "../../parse.js";
 import { S } from "../state.js";
-import {
-  canon,
-  coachTarget,
-  exIndex,
-  fromTag,
-  lastFor,
-  sessionText,
-} from "../data.js";
+import { canon, coachTarget, exIndex, fromTag, lastFor, sessionText } from "../data.js";
 import { $, TAGS, TODAY, esc, fmt, nice } from "../util.js";
 
 export function editorHTML() {
   if (!S.ed) return "";
-  const names = [...exIndex().keys()].sort((a, b) =>
-    a.localeCompare(b, getLang()),
-  );
+  const names = [...exIndex().keys()].sort((a, b) => a.localeCompare(b, getLang()));
   const isPlan = S.ed.kind === "plan";
   const seg = `<div class="seg" role="group" aria-label="${_("Redigera som")}"><button class="${S.ed.mode !== "text" ? "on" : ""}" data-act="edmode" data-m="form">${_("Formulär")}</button><button class="${S.ed.mode === "text" ? "on" : ""}" data-act="edmode" data-m="text">${_("Text")}</button></div>`;
   if (S.ed.mode === "text")
@@ -29,14 +20,9 @@ export function editorHTML() {
   <p class="muted" style="margin:10px 0 0">${_("Set skrivs som i anteckningen: <b>{ex}</b> (kg valfritt) · kroppsvikt <b>10, 8</b> · tid <b>2:30</b> · anteckning i (parentes).", { ex: getLang() === "sv" ? "8@22,5, 6@25" : "8@22.5, 6@25" })} ${_("<b>x3</b> = tre likadana set.")}</p></section>`;
   return `<section class="ed" id="edbox"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${isPlan ? _("Planera pass") : S.ed.id ? _("Ändra pass") : _("Logga pass")}</h2>${seg}</div>
   <div class="f3" style="margin-top:12px"><div><label for="e-date">${_("Datum")}</label><input type="date" id="e-date" value="${S.ed.date}"></div>
-  <div><label for="e-tag">${_("Typ")}</label><select id="e-tag">${Object.keys(
-    TAGS,
-  )
+  <div><label for="e-tag">${_("Typ")}</label><select id="e-tag">${Object.keys(TAGS)
     .filter(Boolean)
-    .map(
-      (t) =>
-        `<option value="${t}" ${t === S.ed.tag ? "selected" : ""}>${tagShort(t)} ${tagName(t)}</option>`,
-    )
+    .map((t) => `<option value="${t}" ${t === S.ed.tag ? "selected" : ""}>${tagShort(t)} ${tagName(t)}</option>`)
     .join("")}</select></div>
   <div><label for="e-note">${_("Anteckning")}</label><input id="e-note" value="${esc(S.ed.note)}" placeholder="${_("t.ex. Kyrkbyn")}"></div></div>
   <div class="row" style="margin-bottom:6px"><button class="sm ${S.ed.paste ? "on" : ""}" data-act="pastetoggle">${_("Klistra in från Anteckningar")}</button><span class="muted">${_("eller fyll med senaste:")}</span>${["ÖK", "NK", "HK"].map((t) => `<button class="sm" data-act="fill" data-t="${t}">${tagShort(t)}</button>`).join("")}</div>
@@ -64,9 +50,7 @@ export function pasteSummary(found) {
   const yc = {};
   for (const d of dates) yc[d.slice(0, 4)] = (yc[d.slice(0, 4)] || 0) + 1;
   const main = Object.entries(yc).sort((a, b) => b[1] - a[1])[0]?.[0];
-  const odd = dated.filter(
-    (x) => x.date.slice(0, 4) !== main || x.date > TODAY,
-  );
+  const odd = dated.filter((x) => x.date.slice(0, 4) !== main || x.date > TODAY);
   const tags = dated.reduce((a, x) => {
     const k = x.tag ? tagShort(x.tag) : _("utan typ");
     a[k] = (a[k] || 0) + 1;
@@ -87,10 +71,7 @@ export function pasteSummary(found) {
 // Editor text mode: the editor's content as Notes text, and back.
 export function edToText() {
   syncEd();
-  S.ed.text = sessionText(
-    { date: S.ed.date, tag: S.ed.tag, note: S.ed.note, ex: S.ed.ex },
-    S.ed.kind === "log",
-  );
+  S.ed.text = sessionText({ date: S.ed.date, tag: S.ed.tag, note: S.ed.note, ex: S.ed.ex }, S.ed.kind === "log");
 }
 export function textToEd() {
   const found = parseSessionText(S.ed.text || "", S.ed.date);
@@ -139,10 +120,7 @@ export function renderLog() {
       note: "",
       ex: fromTag("ÖK", TODAY).map((e) => ({ n: e.n, s: "", goal: e.s })),
     };
-  return (
-    editorHTML() +
-    `<p class="muted">${_("Tips: planerade pass startas från fliken Plan med målen ifyllda.")}</p>`
-  );
+  return editorHTML() + `<p class="muted">${_("Tips: planerade pass startas från fliken Plan med målen ifyllda.")}</p>`;
 }
 export function syncEd() {
   if (!S.ed) return;
@@ -165,8 +143,5 @@ export function syncEd() {
 }
 export const rerow = () => {
   const box = $("rows");
-  if (box)
-    box.innerHTML = S.ed.ex
-      .map((e, i) => rowHTML(e, i, S.ed.kind === "plan"))
-      .join("");
+  if (box) box.innerHTML = S.ed.ex.map((e, i) => rowHTML(e, i, S.ed.kind === "plan")).join("");
 };

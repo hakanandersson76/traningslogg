@@ -7,9 +7,7 @@ import { $, ds, e1rm, esc, fmt, mmss, nice, pd, topSet } from "../util.js";
 export function renderProgress() {
   // A–Z in the app language's order (å, ä, ö last in Swedish), case-insensitive.
   const idx = exIndex();
-  const names = [...idx.keys()].sort((a, b) =>
-    a.localeCompare(b, getLang(), { sensitivity: "base" }),
-  );
+  const names = [...idx.keys()].sort((a, b) => a.localeCompare(b, getLang(), { sensitivity: "base" }));
   if (!names.length) return `<p class="empty">${_("Inga pass än.")}</p>`;
   // Default: the exercise done most often.
   if (!S.progEx || !idx.has(S.progEx))
@@ -23,20 +21,14 @@ export function renderProgress() {
       ...e,
       t,
       e1: e1rm(t),
-      bw: s
-        .filter((x) => x.r && x.w == null)
-        .reduce((a, x) => Math.max(a, x.r), 0),
+      bw: s.filter((x) => x.r && x.w == null).reduce((a, x) => Math.max(a, x.r), 0),
       tm: s.filter((x) => x.t).reduce((a, x) => Math.max(a, x.t), 0),
     };
   });
   const wt = rows.filter((r) => r.t);
   const first = wt[0],
     last = wt[wt.length - 1];
-  const best = wt.reduce(
-    (a, r) =>
-      !a || r.t.w > a.t.w || (r.t.w === a.t.w && r.t.r > a.t.r) ? r : a,
-    null,
-  );
+  const best = wt.reduce((a, r) => (!a || r.t.w > a.t.w || (r.t.w === a.t.w && r.t.r > a.t.r) ? r : a), null);
   let h = `<div class="row"><div style="flex:1 1 18em"><label for="pex">${_("Övning")}</label><select id="pex">${names.map((n) => `<option ${n === S.progEx ? "selected" : ""}>${esc(n)} (${idx.get(n).length})</option>`).join("")}</select></div></div>`;
   if (wt.length) {
     const ch = last.t.w - first.t.w;
@@ -75,11 +67,9 @@ export function drawChart(wt) {
     const pd2 = (hi - lo) * 0.12 || 5;
     lo = Math.max(lo < 0 ? lo - pd2 : 0, lo - pd2);
     hi += pd2;
-    const X = (d) =>
-        m.l + ((pd(d).getTime() - t0) / (t1 - t0)) * (W - m.l - m.r),
+    const X = (d) => m.l + ((pd(d).getTime() - t0) / (t1 - t0)) * (W - m.l - m.r),
       Y = (v) => m.t + ((hi - v) / (hi - lo)) * (H - m.t - m.b);
-    const stp =
-      [1, 2.5, 5, 10, 20, 25, 50].find((k) => (hi - lo) / k <= 5) || 100;
+    const stp = [1, 2.5, 5, 10, 20, 25, 50].find((k) => (hi - lo) / k <= 5) || 100;
     let g = "";
     for (let v = Math.ceil(lo / stp) * stp; v <= hi; v += stp)
       g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
@@ -93,13 +83,7 @@ export function drawChart(wt) {
       k++;
     }
     const e = wt.filter((r) => r.e1);
-    const ln = (a, f) =>
-      a
-        .map(
-          (r, i) =>
-            `${i ? "L" : "M"}${X(r.date).toFixed(1)},${Y(f(r)).toFixed(1)}`,
-        )
-        .join("");
+    const ln = (a, f) => a.map((r, i) => `${i ? "L" : "M"}${X(r.date).toFixed(1)},${Y(f(r)).toFixed(1)}`).join("");
     g += `<path d="${ln(e, (r) => r.e1)}" fill="none" stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
     g += `<path d="${ln(wt, (r) => r.t.w)}" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linejoin="round"/>`;
     g += wt

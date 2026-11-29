@@ -13,15 +13,38 @@ export function renderSettings() {
     <div style="max-width:320px"><label for="s-lang">${_("Språk i appen")}</label><select id="s-lang" name="lang"><option value="" ${lp === "" ? "selected" : ""}>${_("Automatiskt (enhetens språk: {l})", { l: LANGS[detectLang()] })}</option>${Object.entries(
       LANGS,
     )
-      .map(
-        ([k, v]) =>
-          `<option value="${k}" ${lp === k ? "selected" : ""}>${v}</option>`,
-      )
+      .map(([k, v]) => `<option value="${k}" ${lp === k ? "selected" : ""}>${v}</option>`)
       .join("")}</select></div>
     <div><button class="pri">${_("Spara språk")}</button></div></form></section>
   <section class="panel"><h2>${_("Passlängd")}</h2><p class="muted" style="margin-top:0">${_("Hur lång tid ett vanligt pass får ta, uppvärmning inte medräknad. Coachen anpassar antal set och övningar efter det.")}</p>
     <form data-form="sessionlen" class="row" style="align-items:flex-end"><div style="max-width:160px"><label for="s-min">${_("Minuter")}</label><input id="s-min" name="minutes" type="number" inputmode="numeric" min="15" max="180" step="5" value="${minNow()}" required></div>
     <div><button class="pri">${_("Spara passlängd")}</button></div></form></section>
+  <section class="panel"><h2>${_("Upplägg")}</h2><p class="muted" style="margin-top:0">${_("Hur coachen delar upp veckan. Varje muskel bör tränas minst två gånger i veckan.")}</p>
+    <form data-form="split">${[
+      [
+        "auto",
+        _("Automatiskt"),
+        _("Helkropp A/B när du tränar ungefär två gånger i veckan eller mindre, annars över- och underkropp."),
+      ],
+      [
+        "ab",
+        _("Helkropp A/B"),
+        _(
+          "Hela kroppen varje pass. A och B växlar övningar, så två pass räcker för att träna varje muskel två gånger i veckan.",
+        ),
+      ],
+      [
+        "ul",
+        _("Över- och underkropp"),
+        _("Överkropp och underkropp på olika dagar. Passar bäst med tre eller fler pass i veckan."),
+      ],
+    ]
+      .map(
+        ([k, l, d]) =>
+          `<label class="goalopt"><input type="radio" name="split" value="${k}" ${k === (S.me.split ?? "auto") ? "checked" : ""}><b>${l}</b><span>${d}</span></label>`,
+      )
+      .join("")}
+    <div style="margin-top:10px"><button class="pri">${_("Spara upplägg")}</button></div></form></section>
   <section class="panel"><h2>${_("Träningsmål")}</h2><p class="muted" style="margin-top:0">${_("Styr coachens repsintervall, hur nära failure den föreslår och hur mycket volym den siktar på.")}</p>
     <form data-form="goal">${Object.entries(GOALS)
       .map(

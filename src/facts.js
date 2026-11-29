@@ -10,7 +10,7 @@ export function insightFacts(data, user, today) {
   // The muscle overrides are module state; set them right before the (synchronous) analysis.
   setMuscleOverrides(data.muscles || {});
   const goal = user.goal || "muscle";
-  const r = coachReport(data.sessions, today, goal, user.session_min || 40);
+  const r = coachReport(data.sessions, today, goal, user.session_min || 40, { split: user.split || "auto" });
   setMuscleOverrides({});
   const G = GOALS[goal] || GOALS.muscle;
   const recent = [...data.sessions].filter((s) => s.date <= today).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 8);
@@ -18,6 +18,8 @@ export function insightFacts(data, user, today) {
     today,
     goal: { id: goal, reps_compound: G.comp.join("–"), reps_isolation: G.iso.join("–"), reps_in_reserve: G.rir, weekly_hard_sets_target: G.band.join("–") },
     session_length_min: user.session_min || 40,
+    training_split: r.mode === "ab" ? "full body A/B (each muscle twice a week with two sessions)" : "upper/lower",
+    next_session: r.next.variant ? `full body ${r.next.variant}` : r.next.tag,
     sessions_per_week: { last_4_weeks: r1(r.last4), previous_4_weeks: r1(r.prev4) },
     times_per_week_per_group_last_4_weeks: Object.fromEntries(r.freq.map((f) => [f.g, r1(f.perWeek)])),
     hard_sets_per_week_per_muscle_last_4_weeks: Object.fromEntries(r.vol.map((v) => [v.g, r1(v.perWeek)])),

@@ -3,26 +3,17 @@ import { S } from "../state.js";
 import { msgBox } from "../util.js";
 
 // ---- accounts ----
-export const PW_CLASSES = (p) =>
-  [/[a-zåäö]/, /[A-ZÅÄÖ]/, /\d/, /[^A-Za-zÅÄÖåäö\d]/].filter((r) => r.test(p))
-    .length;
+export const PW_CLASSES = (p) => [/[a-zåäö]/, /[A-ZÅÄÖ]/, /\d/, /[^A-Za-zÅÄÖåäö\d]/].filter((r) => r.test(p)).length;
 export const PW_RULES = [
   ["Minst 12 tecken", (p) => p.length >= 12],
-  [
-    "Minst tre av: små bokstäver, stora bokstäver, siffror, specialtecken",
-    (p) => PW_CLASSES(p) >= 3,
-  ],
+  ["Minst tre av: små bokstäver, stora bokstäver, siffror, specialtecken", (p) => PW_CLASSES(p) >= 3],
 ];
 export const rulesHTML = (p = "") =>
   `<ul class="rules" id="pwrules">${PW_RULES.map(([t, f]) => `<li class="${f(p) ? "ok" : ""}">${_(t)}</li>`).join("")}</ul><p class="muted" style="margin:2px 0 0;font-size:13px">${_("Inte ditt namn, din e-post eller vanliga ord. Tips: tre–fyra ord med bindestreck och en siffra, t.ex. <i>Sten-Bro-Båt-42</i>.")}</p>`;
 export function renderAuth() {
   const m = msgBox(S.authMsg);
-  const langPick = `<div class="links" style="margin-top:22px">${Object.entries(
-    LANGS,
-  )
-    .map(([k, v]) =>
-      k === getLang() ? `<b>${v}</b>` : `<a href="#" data-lang="${k}">${v}</a>`,
-    )
+  const langPick = `<div class="links" style="margin-top:22px">${Object.entries(LANGS)
+    .map(([k, v]) => (k === getLang() ? `<b>${v}</b>` : `<a href="#" data-lang="${k}">${v}</a>`))
     .join("")}</div>`;
   if (S.authMode === "register")
     return `<div class="authwrap"><h2>${_("Skapa konto")}</h2>${m}<form data-form="register">

@@ -1,13 +1,6 @@
 import { SOURCES } from "../coach.js";
 import { HOME_SOURCES } from "../home.js";
-import {
-  fmtNum,
-  getLang,
-  months,
-  t as _,
-  tagShort,
-  weekdays,
-} from "../i18n.js";
+import { fmtNum, getLang, months, t as _, tagShort, weekdays } from "../i18n.js";
 
 // Colours per session type; labels come from i18n (tagShort/tagName).
 export const TAGS = {
@@ -22,24 +15,18 @@ export const $ = (id) => document.getElementById(id);
 export const esc = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
 export const num = (s) => parseFloat(String(s).replace(",", "."));
 export const fmt = fmtNum;
 export const pad = (n) => String(n).padStart(2, "0");
-export const ds = (d) =>
-  `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+export const ds = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 export const pd = (s) => {
   const [a, b, c] = s.split("-").map(Number);
   return new Date(Date.UTC(a, b - 1, c));
 };
 export const now = new Date();
-export const TODAY = ds(
-  new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())),
-);
+export const TODAY = ds(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
 export const addD = (s, n) => {
   const d = pd(s);
   d.setUTCDate(d.getUTCDate() + n);
@@ -73,16 +60,10 @@ export function applyStatic() {
 export const mmss = (t) => `${Math.floor(t / 60)}:${pad(t % 60)}`;
 export const topSet = (sets) => {
   const ws = sets.filter((s) => s.w != null && s.r);
-  return ws.length
-    ? ws.reduce((a, b) => (b.w > a.w || (b.w === a.w && b.r > a.r) ? b : a))
-    : null;
+  return ws.length ? ws.reduce((a, b) => (b.w > a.w || (b.w === a.w && b.r > a.r) ? b : a)) : null;
 };
-export const e1rm = (s) =>
-  s && s.w > 0 ? s.w * (1 + Math.min(s.r, 12) / 30) : null;
-export const rirTxt = (r) =>
-  r === null || r === undefined
-    ? ""
-    : ` · ${_("{n} kvar", { n: r === 5 ? "5+" : r })}`;
+export const e1rm = (s) => (s && s.w > 0 ? s.w * (1 + Math.min(s.r, 12) / 30) : null);
+export const rirTxt = (r) => (r === null || r === undefined ? "" : ` · ${_("{n} kvar", { n: r === 5 ? "5+" : r })}`);
 export const exList = (ex) =>
   `<div class="ex">${(ex || []).map((e) => `<div>${esc(e.n)}</div><div>${esc(e.s) || "–"}${rirTxt(e.r)}</div>`).join("")}</div>`;
 // The usual copy-to-clipboard icon (two overlapping sheets); the label is for screen readers and hover.
@@ -95,5 +76,4 @@ export const srcHTML = (ids) => {
   return `<div class="src">${ids.map((i) => (SRC(i).u ? `<a href="${SRC(i).u}" target="_blank" rel="noopener" title="${esc(_(SRC(i).t))}">${esc(_(SRC(i).s))}</a>` : `<span title="${esc(_(SRC(i).t))}">${esc(_(SRC(i).s))}</span>`)).join(" · ")}</div>`;
 };
 // Messages (also from the server, which answers in Swedish) are translated when shown.
-export const msgBox = (m) =>
-  m ? `<div class="flash ${m.k}">${esc(_(m.t))}</div>` : "";
+export const msgBox = (m) => (m ? `<div class="flash ${m.k}">${esc(_(m.t))}</div>` : "");

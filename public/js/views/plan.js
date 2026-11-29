@@ -1,17 +1,7 @@
 import { getLang, months, t as _, tagName, weekdays } from "../../i18n.js";
 import { S } from "../state.js";
-import { coachNow } from "../data.js";
-import {
-  TODAY,
-  addD,
-  chip,
-  esc,
-  exList,
-  isoWeek,
-  monday,
-  nice,
-  pd,
-} from "../util.js";
+import { coachNow, nextName } from "../data.js";
+import { TODAY, addD, chip, esc, exList, isoWeek, monday, nice, pd } from "../util.js";
 import { taskBar } from "./admin.js";
 import { editorHTML } from "./editor.js";
 
@@ -26,7 +16,7 @@ export function renderPlan() {
     !S.sessions.some((s) => s.date === TODAY)
   ) {
     const n = coachNow().next;
-    h += `<div class="coachbar"><span>${n.date === TODAY ? _("Coachen föreslår <b>idag</b>:") : _("Coachen föreslår <b>i morgon</b>:")}</span>${chip(n.tag)}<span>${tagName(n.tag)}</span><span class="sp"></span><a class="btn sm" href="#coach" style="display:inline-flex;align-items:center;text-decoration:none">${_("Visa förslag")}</a></div>`;
+    h += `<div class="coachbar"><span>${n.date === TODAY ? _("Coachen föreslår <b>idag</b>:") : _("Coachen föreslår <b>i morgon</b>:")}</span>${chip(n.tag)}<span>${nextName(n)}</span><span class="sp"></span><a class="btn sm" href="#coach" style="display:inline-flex;align-items:center;text-decoration:none">${_("Visa förslag")}</a></div>`;
   }
   if (S.loaded && !S.sessions.length && S.me.role !== "admin")
     h += `<div class="ed"><h2>${S.me.firstName ? _("Välkommen, {name}!", { name: esc(S.me.firstName) }) : _("Välkommen!")}</h2><p>${_("Logga ditt första pass under <b>Logga pass</b>, eller klistra in pass du skrivit i Anteckningar. Coachen börjar ge förslag när du har några pass.")}</p></div>`;

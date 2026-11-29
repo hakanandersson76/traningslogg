@@ -10,8 +10,7 @@ export function renderHistory() {
     .sort((a, b) => (a.date < b.date ? 1 : -1))
     .filter(
       (s) =>
-        (S.filt.tag === "*" || s.tag === S.filt.tag) &&
-        (!q || (s.ex || []).some((e) => e.n.toLowerCase().includes(q))),
+        (S.filt.tag === "*" || s.tag === S.filt.tag) && (!q || (s.ex || []).some((e) => e.n.toLowerCase().includes(q))),
     );
   let h =
     editorHTML() +

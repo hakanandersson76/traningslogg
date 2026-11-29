@@ -6,30 +6,19 @@ export function renderTop() {
   const y = S.sessions.filter((s) => s.date.startsWith(TODAY.slice(0, 4)));
   const m = S.sessions.filter((s) => s.date.startsWith(TODAY.slice(0, 7)));
   const from = addD(TODAY, -56);
-  const w8 =
-    S.sessions.filter((s) => s.date > from && s.date <= TODAY).length / 8;
+  const w8 = S.sessions.filter((s) => s.date > from && s.date <= TODAY).length / 8;
   const last = [...S.sessions].sort((a, b) => (a.date < b.date ? 1 : -1))[0];
   const since = last ? Math.round((pd(TODAY) - pd(last.date)) / 864e5) : null;
   $("stats").innerHTML = [
     [y.length, _("pass {year}", { year: TODAY.slice(0, 4) })],
-    [
-      m.length,
-      _("pass i {month}", { month: months()[pd(TODAY).getUTCMonth()] }),
-    ],
+    [m.length, _("pass i {month}", { month: months()[pd(TODAY).getUTCMonth()] })],
     [fmt(Math.round(w8 * 10) / 10), _("pass/vecka, 8 v")],
-    [
-      since == null ? "–" : since === 0 ? _("Idag") : _("{n} d", { n: since }),
-      _("sedan senaste"),
-    ],
+    [since == null ? "–" : since === 0 ? _("Idag") : _("{n} d", { n: since }), _("sedan senaste")],
   ]
     .map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`)
     .join("");
-  const first = S.sessions.length
-    ? [...S.sessions].map((s) => s.date).sort()[0]
-    : TODAY;
-  const start = monday(
-    first < `${TODAY.slice(0, 4)}-01-01` ? first : `${TODAY.slice(0, 4)}-01-01`,
-  );
+  const first = S.sessions.length ? [...S.sessions].map((s) => s.date).sort()[0] : TODAY;
+  const start = monday(first < `${TODAY.slice(0, 4)}-01-01` ? first : `${TODAY.slice(0, 4)}-01-01`);
   const end = addD(monday(TODAY), 20);
   const byD = {};
   for (const s of S.sessions) (byD[s.date] = byD[s.date] || []).push(s);
@@ -66,8 +55,7 @@ export function renderTop() {
         out += `<rect x="${x - 1.5}" y="${y0 - 1.5}" width="${C + 3}" height="${C + 3}" rx="4" fill="none" stroke="#fff" stroke-width="1.5"/>`;
     }
   }
-  for (const d of [0, 2, 4, 6])
-    out += `<text x="0" y="${T + d * (C + G) + 12}">${weekdays()[d]}</text>`;
+  for (const d of [0, 2, 4, 6]) out += `<text x="0" y="${T + d * (C + G) + 12}">${weekdays()[d]}</text>`;
   const W = L + weeks * (C + G),
     H = T + 7 * (C + G);
   $("gw").innerHTML =
@@ -75,10 +63,6 @@ export function renderTop() {
   $("gw").scrollLeft = $("gw").scrollWidth;
   $("legend").innerHTML =
     ["ÖK", "NK", "HK"]
-      .map(
-        (t) =>
-          `<span><i style="background:var(--${TAGS[t][1]})"></i>${tagShort(t)} ${tagName(t)}</span>`,
-      )
-      .join("") +
-    `<span><i style="border:2px solid #b9bcc2"></i>${_("Planerat")}</span>`;
+      .map((t) => `<span><i style="background:var(--${TAGS[t][1]})"></i>${tagShort(t)} ${tagName(t)}</span>`)
+      .join("") + `<span><i style="border:2px solid #b9bcc2"></i>${_("Planerat")}</span>`;
 }
