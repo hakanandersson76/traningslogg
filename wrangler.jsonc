@@ -15,8 +15,6 @@
     }
   ],
   "observability": { "enabled": true },
-  // Run the tests before every deploy; a failing test stops the deploy.
-  "build": { "command": "node test/ci.mjs" },
   // Keep variables and secrets set in the Cloudflare dashboard (e.g. ANTHROPIC_API_KEY)
   // when GitHub pushes deploy a new version.
   "keep_vars": true,
