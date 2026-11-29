@@ -465,6 +465,17 @@ assert(!legs35.dropped.length && legs35.filter((x) => groupOf(x.n) === "ben").le
   const rep35 = coachReport(seedS, "2026-11-24", "muscle", 35);
   assert(rep35.volTarget.target === 5 && rep35.vol.every((v) => typeof v.delta === "number") && rep35.notes.some((n) => /Under ditt mål på 5/.test(n.t)), "coach: volume judged against the personal target, with trend vs 4 weeks before");
 }
+{
+  const auto = coachReport(seedS, "2026-11-29", "muscle", 35);
+  const other = ["HK", "ÖK", "NK"].find((t) => t !== auto.next.tag);
+  const picked = coachReport(seedS, "2026-11-29", "muscle", 35, { tag: other });
+  assert(picked.next.tag === other && picked.next.chosen && picked.next.suggested === auto.next.tag && picked.plan.length >= 3, "type: user can override the coach's session type; suggestion kept");
+  assert(coachReport(seedS, "2026-11-29", "muscle", 35, { tag: "XX" }).next.tag === auto.next.tag, "type: unknown type ignored");
+  const upOnly = seedS.filter((s) => effectiveTag(s) === "ÖK");
+  const nk = proposeSession(upOnly, "NK", "2026-11-29", "muscle", 35), hk = proposeSession(upOnly, "HK", "2026-11-29", "muscle", 35);
+  assert(nk.length >= 4 && nk.every((x) => ["ben", "core"].includes(groupOf(x.n))) && hk.some((x) => groupOf(x.n) === "ben") && hk.some((x) => groupOf(x.n) === "bröst"), "type: a type never done before gets a ready-made workout");
+  assert(proposeSession([], "ÖK", "2026-11-29", "muscle", 35).length >= 4, "type: ready-made workout even without any history");
+}
 const legs20 = proposeSession(seedS, "NK", "2026-11-25", "muscle", 20);
 assert(legs20.minutes <= 20 && legs20.dropped[0] === "Plankan" && legs20.filter((x) => x.sets === 1).length >= legs20.length - 1, "coach: very short: one set each, core left out first");
 const sets35 = legs35.map((x) => x.sets);

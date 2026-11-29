@@ -51,6 +51,10 @@ In English the labels are UB / LB / FB (Upper / Lower / Full body); the stored t
 - The coach suggestion can be copied as Notes text (Home and Coach: "Kopiera som text"): `261124 NK` then `Exercise target` per line, e.g. `Jefferson curls (skivstång) 9@25 x2`.
 - The editor (log and plan) has Formulär / Text; Formulär is the default. Text mode shows the same Notes format, with the coach's targets filled in for exercises without sets; overwrite them with the result. Switching back or saving parses the text with `parseSessionText` (same format as paste). Lines without sets aren't saved for a log.
 
+## Choosing the workout type
+- The coach's suggestion (Home card and Coach tab) has a Helkropp / Överkropp / Nederkropp picker; ★ marks the coach's own choice. A pick lasts for the day (localStorage) and is passed as `opts.tag` to `coachReport`; Start, Add to plan and Copy use it.
+- All three types are always ready: a type with earlier workouts uses them as before; a type never done gets a template (`templateFor`): one exercise per muscle (HK: quads, chest, back, hamstrings, shoulders, core; ÖK: chest, back, shoulders, biceps, triceps, rear delts; NK: quads, hamstrings, glutes, hips, calves, core), the user's most-done exercise for it (compound first for big muscles), else a common one from the catalog.
+
 ## Volume: personal target and trend
 - 10–20 hard sets per muscle and week is near-maximal growth, but out of reach with two short workouts (even Håkan's busiest month, 3,3 workouts/week, gave 3–8 per big muscle).
 - `volumeTarget` (coach.js): workouts/week (at least 2, or the actual average of the last 8 weeks if higher) × working sets per session (session length / 2,4 min) × 1,3 (secondary half-sets) / 8 big muscles, capped at the goal's lower band. 2 × 35 min → 5 sets; 2 × 60 → 8; health goal → 4.

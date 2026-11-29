@@ -79,6 +79,7 @@ label{font-size:14px;color:var(--soft);display:block;margin-bottom:4px}
 .x{padding:0;min-height:44px;width:44px;font-size:20px}
 .rirl{display:inline-flex;align-items:center;gap:6px;margin:0 12px 4px 0;font-size:14px;color:var(--soft)}
 .rirl select{width:auto;min-height:36px;padding:4px 8px}
+.typepick{margin:8px 0 0;display:flex;width:100%}.typepick button{flex:1;padding:8px 4px;font-size:14px;white-space:nowrap}.typepick small{font-size:11px}
 .iconbtn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);cursor:pointer}.iconbtn:hover{background:var(--panel)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;border-radius:0;background:transparent;padding:6px 14px;font-size:14px}.seg button.on{background:var(--ink);color:var(--bg)}
 .edtext{width:100%;min-height:320px;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);box-sizing:border-box}
@@ -278,7 +279,14 @@ const swapKey=()=>me?"gymlog-swaps-"+me.id:"";
 function loadSwaps(){try{const s=JSON.parse(localStorage.getItem(swapKey())||"null");swaps=s&&s.d===TODAY?s.m:{}}catch(e){swaps={}}}
 function saveSwaps(){try{localStorage.setItem(swapKey(),JSON.stringify({d:TODAY,m:swaps}))}catch(e){}}
 const focusNow=()=>ins.data?.focusOn?ins.data.focus||[]:[];
-const coachNow=()=>coachReport(sessions,TODAY,goalNow(),minNow(),{swaps,focus:focusNow()});
+// Type the user picked instead of the coach's suggestion (for today only).
+const pickKey=()=>me?"gymlog-type-"+me.id:"";
+function typePicked(){try{const s=JSON.parse(localStorage.getItem(pickKey())||"null");return s&&s.d===TODAY?s.t:""}catch(e){return ""}}
+function pickType(t,suggested){try{if(!t||t===suggested)localStorage.removeItem(pickKey());else localStorage.setItem(pickKey(),JSON.stringify({d:TODAY,t}))}catch(e){}}
+const coachNow=()=>coachReport(sessions,TODAY,goalNow(),minNow(),{swaps,focus:focusNow(),tag:typePicked()});
+// Three ready-made types to choose from; the coach's suggestion is marked.
+const typePicker=n=>`<div class="seg typepick" role="group" aria-label="${_("Typ av pass")}">${["HK","ÖK","NK"].map(t=>`<button class="${n.tag===t?"on":""}" data-act="ctype" data-t="${t}" data-s="${n.suggested}">${tagName(t)}${n.suggested===t?` <small>★</small>`:""}</button>`).join("")}</div>`;
+const typeNote=n=>`<p class="muted" style="margin:6px 0 0;font-size:13px">${n.chosen?_("Ditt val. ★ = coachens förslag."):_("★ = coachens förslag. Tryck för att välja en annan typ.")}</p>`;
 // Weekly AI insight: fetched (and made, when the week is over) when the Coach tab opens.
 async function loadInsight(manual=false){
   if(!aiOn||ins.state==="busy")return;ins.state="busy";ins.error="";if(view==="home")render();
@@ -448,7 +456,7 @@ function renderCoach(){
   const kindTxt={weight:_("Öka vikt"),reps:_("Fler reps"),lower:_("Sänk"),time:_("Längre"),plateau:_("Platå"),comeback:_("Comeback"),new:_("Ny"),variant:_("Variation")};
   const swapSel=p=>{const opts=[p.orig,...p.alts.filter(a=>a!==p.orig)];if(!opts.includes(p.n))opts.splice(1,0,p.n);return opts.length>1?`<label class="swapw">${_("Byt")} ▾<select data-swap="${esc(p.orig)}" aria-label="${_("Byt övning")}">${opts.map(o=>`<option value="${esc(o)}" ${o===p.n?"selected":""}>${o===p.n?_("Byt övning"):esc(o)}</option>`).join("")}</select></label>`:""};
   let h=`<div class="row" style="margin-bottom:12px"><span class="muted">${_("Ditt mål:")}</span><b>${_(G.label)}</b><span class="muted">· ${_("{a} reps i basövningar, {b} i isolationsövningar, {r} reps kvar",{a:`${G.comp[0]}–${G.comp[1]}`,b:`${G.iso[0]}–${G.iso[1]}`,r:G.rir})}</span><a href="#settings" class="linkbtn" style="font-size:15px">${_("Ändra")}</a></div>
-  <section class="hero"><div><span class="muted">${_("Nästa pass, {when}",{when})}</span><h2>${chip(n.tag)} ${tagName(n.tag)}</h2><p style="margin:0 0 6px">${esc(n.why)}</p>
+  <section class="hero"><div><span class="muted">${_("Nästa pass, {when}",{when})}</span><h2>${chip(n.tag)} ${tagName(n.tag)}</h2>${typePicker(n)}${typeNote(n)}<p style="margin:10px 0 6px">${esc(n.why)}</p>
   ${n.restWhy?`<div class="warnbox">${esc(n.restWhy)}</div>`:""}${srcHTML(n.src)}
   <div class="row" style="margin-top:12px"><button class="pri" data-act="cstart">${_("Starta passet")}</button><button data-act="cplan">${hasPlan?_("Ersätt planen"):_("Lägg i planen")}</button>${copyBtn()}</div></div>
   <div><ul class="pl">${r.plan.map(p=>`<li><span>${esc(p.n)}<span class="k ${p.kind}">${p.focus?_("Fokus"):p.added?_("Tillagd"):kindTxt[p.kind]||""}</span>${swapSel(p)}</span><b>${esc(p.target)||"–"}</b><small>${esc(p.why)}${p.last?` ${_("Senast {d}",{d:nice(p.last.date)})}: ${esc(p.last.s)}${rirTxt(p.last.rir)}.`:""}</small>${srcHTML(p.src)}</li>`).join("")||`<li><span class="muted">${_("Inga tidigare {t}-pass att utgå från.",{t:tagShort(n.tag)})}</span></li>`}</ul>${r.plan.length?`<p class="muted" style="margin:8px 0 0;font-size:14px">${_("Cirka {m} min av dina {t} min, {n} arbetsset (x3 = tre likadana set), uppvärmning ej inräknad.",{m:r.plan.minutes,t:r.minutes,n:r.plan.reduce((a,p)=>a+(p.sets||0),0)})}${r.plan.dropped?.length?" "+_("Fick inte plats: {list}.",{list:r.plan.dropped.map(esc).join(", ")}):""} <a href="#settings">${_("Ändra passlängd")}</a></p>${srcHTML(["rule"])}`:""}</div></section>`;
@@ -534,7 +542,7 @@ function renderHome(){
       <p class="muted">${w.met?_("Klart den här veckan."):_n(w.daysLeft,"{n} dag kvar av veckan.","{n} dagar kvar av veckan.")}</p></section>
     <section class="card"><span class="muted">${_("Svit")}</span><div class="big">${s.streak.current}<small> ${_n(s.streak.current,"vecka i rad","veckor i rad")}</small></div>
       <p class="muted">${_("Veckor med minst ett pass. Ditt rekord: {n}.",{n:s.streak.best})}</p></section>
-    <section class="card next"><span class="muted">${_("Nästa pass, {when}",{when})}</span><div class="big">${chip(n.tag)} ${tagName(n.tag)}</div>
+    <section class="card next"><span class="muted">${_("Nästa pass, {when}",{when})}</span><div class="big">${chip(n.tag)} ${tagName(n.tag)}</div>${typePicker(n)}${typeNote(n)}
       <p class="muted">${_("{e} övningar · cirka {m} min",{e:r.plan.length,m:r.plan.minutes})}</p>
       <div class="row"><button class="pri" data-act="cstart">${_("Starta passet")}</button><button data-act="cplan">${_("Lägg i planen")}</button>${copyBtn()}</div>
       ${!planned&&!w.met?`<p class="muted" style="margin:8px 0 0;font-size:14px">${_("Inget pass planerat resten av veckan.")} <a href="#plan">${_("Planera")}</a></p>`:""}</section>
@@ -852,6 +860,7 @@ document.addEventListener("click",async ev=>{
   if(a==="musedit"){musEdit=b.dataset.n||null;render();return}
   if(a==="musall"){musAll=!musAll;render();return}
   if(a==="fbclose"){fbNow=null;render();return}
+  if(a==="ctype"){pickType(b.dataset.t,b.dataset.s);swaps={};saveSwaps();render();return}
   if(a==="fbmake"){requestFeedback(b.dataset.id,false);b.disabled=true;b.textContent=_("Skapar…");return}
   if(a==="insnew"){if(confirm(_("Skapa en ny insikt nu? Nästa automatiska kommer då om en vecka.")))loadInsight(true);return}
   if(a==="insfocus"){try{const r=await api("ai/insight/focus",{method:"POST",body:JSON.stringify({on:b.dataset.on==="1"})});ins.data=r.insight;render()}catch(e){flash={k:"err",t:e.message||"Något gick fel."};render()}return}

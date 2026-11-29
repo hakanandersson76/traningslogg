@@ -5,7 +5,7 @@
 // what it is based on. Rules that are practical judgement rather than research
 // point to "rule" and are shown as such.
 import { parseSets } from "./parse.js";
-import { t as tx, fmtNum } from "./i18n.js";
+import { t as tx, fmtNum, tagName } from "./i18n.js";
 import { musclesOf, MUSCLES, MAIN, CATALOG } from "./muscles.js";
 
 export const SOURCES = {
@@ -333,6 +333,27 @@ export function alternativesFor(name, hist, exclude = []) {
 
 const REGION_MUSCLES = { ÖK: ["bröst", "rygg", "axlar", "biceps", "triceps"], NK: ["framlår", "baklår", "säte"], HK: ["bröst", "rygg", "axlar", "framlår", "baklår", "säte"] };
 
+// A ready-made session for a type the user hasn't done before: one exercise per
+// muscle in the template, preferring the user's own most-done exercise for it
+// (compound first for big muscles), otherwise a common one from the catalog.
+const TEMPLATES = {
+  HK: ["framlår", "bröst", "rygg", "baklår", "axlar", "bål"],
+  ÖK: ["bröst", "rygg", "axlar", "biceps", "triceps", "bakaxlar"],
+  NK: ["framlår", "baklår", "säte", "höft", "vader", "bål"],
+};
+function templateFor(tag, hist, date) {
+  const used = new Set();
+  const out = [];
+  (TEMPLATES[tag] || TEMPLATES.HK).forEach((m, i) => {
+    const big = MAIN.includes(m);
+    const score = ([n, e]) => e.filter((x) => daysBetween(x.date, date) <= 180).length * 3 + e.length + (big && isCompound(n) ? 100 : 0);
+    const own = [...hist].filter(([n]) => musclesOf(n).p[0] === m && !used.has(n)).sort((a, b) => score(b) - score(a))[0]?.[0];
+    const pick = own || CATALOG.filter((n) => musclesOf(n).p[0] === m && !used.has(n)).sort((a, b) => +(big && isCompound(b)) - +(big && isCompound(a)))[0];
+    if (pick) { used.add(pick); out.push({ n: pick, prio: 10 - i, pos: i }); }
+  });
+  return out;
+}
+
 // A concrete session of the given type: the exercises he usually does, with targets.
 // opts.swaps {from: to} replaces exercises the user swapped in the app.
 // Variation: an exercise that has stalled is swapped for one of his other exercises
@@ -344,7 +365,6 @@ export function proposeSession(sessions, tag, date, goal = "muscle", minutes = 0
   const same = [...sessions].filter((s) => effectiveTag(s) === tag && s.date < date).sort((a, b) => (a.date < b.date ? 1 : -1));
   const recent = same.filter((s) => daysBetween(s.date, date) <= 60);
   const pool = (recent.length >= 2 ? recent : same).slice(0, 4);
-  if (!pool.length) return Object.assign([], { dropped: [], minutes: 0 });
   const score = new Map();
   pool.forEach((s, i) => (s.ex || []).forEach((e, pos) => {
     if (!e.n || !parseSets(e.s).length) return;
@@ -353,8 +373,11 @@ export function proposeSession(sessions, tag, date, goal = "muscle", minutes = 0
   }));
   const sizes = pool.map((s) => (s.ex || []).length).sort((a, b) => a - b);
   const size = Math.max(3, Math.min(8, sizes[Math.floor(sizes.length / 2)]));
-  const chosen = [...score.values()].sort((a, b) => b.w - a.w).slice(0, size).sort((a, b) => a.pos / a.k - b.pos / b.k)
+  let chosen = [...score.values()].sort((a, b) => b.w - a.w).slice(0, size).sort((a, b) => a.pos / a.k - b.pos / b.k)
     .map((c) => ({ n: c.n, prio: c.w, pos: c.pos / c.k }));
+  // No earlier workout of this type: build one so all three types are always ready.
+  if (!chosen.length) chosen = templateFor(tag, hist, date);
+  if (!chosen.length) return Object.assign([], { dropped: [], minutes: 0 });
   const swaps = opts.swaps || {};
   const names = () => chosen.map((c) => c.n);
   const items = [];
@@ -463,7 +486,11 @@ export function weeklyCounts(sessions, today, n = 12) {
 export function coachReport(sessions, today, goal = "muscle", minutes = 0, opts = {}) {
   const G = goalOf(goal);
   const hist = history(sessions);
-  const next = nextType(sessions, today, goal);
+  // The user can choose the type themselves; the coach's own choice is kept as "suggested".
+  const auto = nextType(sessions, today, goal);
+  const next = opts.tag && opts.tag !== auto.tag && ["ÖK", "NK", "HK"].includes(opts.tag)
+    ? { ...auto, tag: opts.tag, chosen: true, suggested: auto.tag, rest: false, why: tx("Du valde själv typ av pass. Coachens förslag var {t}.", { t: tagName(auto.tag).toLowerCase() }) }
+    : { ...auto, suggested: auto.tag };
   const plan = proposeSession(sessions, next.tag, next.date, goal, minutes, opts);
   const trends = [];
   for (const [n, entries] of hist) {
