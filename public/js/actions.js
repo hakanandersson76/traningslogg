@@ -13,7 +13,7 @@ import { saveMuscles } from "./views/coach.js";
 import { applyPaste, edToText, rerow, syncEd, textToEd } from "./views/editor.js";
 import { requestFeedback } from "./views/feedback.js";
 import { GYM_ACTIONS, clearDraft } from "./views/gym.js";
-import { loadInsight } from "./views/insight.js";
+import { ask, loadInsight } from "./views/insight.js";
 import { chooseLang, rememberLang } from "./views/settings.js";
 
 document.addEventListener("submit", async (ev) => {
@@ -117,6 +117,10 @@ document.addEventListener("submit", async (ev) => {
         }),
       };
       render();
+      return;
+    }
+    if (k === "ask") {
+      ask(v.q);
       return;
     }
     if (k === "split") {
@@ -465,6 +469,24 @@ document.addEventListener("click", async (ev) => {
   }
   if (a === "insnew") {
     if (confirm(_("Skapa en ny insikt nu? Nästa automatiska kommer då om en vecka."))) loadInsight(true);
+    return;
+  }
+  if (a === "insexp") {
+    try {
+      const r = await api("ai/insight/experiment", {
+        method: "POST",
+        body: JSON.stringify({ on: b.dataset.on === "1" }),
+      });
+      S.ins.data = r.insight;
+      S.flash = {
+        k: "ok",
+        t: r.insight.expOn ? _("Experimentet är på. Coachens förslag tar med det.") : _("Experimentet är avslutat."),
+      };
+      render();
+    } catch (e) {
+      S.flash = { k: "err", t: e.message || "Något gick fel." };
+      render();
+    }
     return;
   }
   if (a === "insfocus") {

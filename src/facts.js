@@ -2,15 +2,24 @@
 // as in the app) plus the latest sessions, kept compact to keep the cost down.
 import { coachReport, GOALS, sessionFeedback } from "../public/coach.js";
 import { homeStats } from "../public/home.js";
+import { consistency, experimentCheck, monthStats, strengthTrends, weeklyReview } from "../public/insights.js";
 import { setMuscleOverrides, MUSCLES } from "../public/muscles.js";
 
 const r1 = (x) => Math.round(x * 10) / 10;
 
-export function insightFacts(data, user, today) {
+const pct = (x) => (x == null ? null : Math.round(x * 100));
+const hitOut = (h) => ({ targets: h.n, reached_pct: pct(h.rate) });
+// prev: the previous weekly insight (for how its experiment went).
+export function insightFacts(data, user, today, prev = null) {
   // The muscle overrides are module state; set them right before the (synchronous) analysis.
   setMuscleOverrides(data.muscles || {});
   const goal = user.goal || "muscle";
   const r = coachReport(data.sessions, today, goal, user.session_min || 40, { split: user.split || "auto" });
+  const wr = weeklyReview(data.sessions, today, goal);
+  const lifts = strengthTrends(data.sessions, today);
+  const con = consistency(data.sessions, today, user.session_min || 40);
+  const exp = prev?.experiment || null;
+  const check = exp ? experimentCheck(data.sessions, exp, (prev.expFrom || prev.createdAt).slice(0, 10), today) : null;
   setMuscleOverrides({});
   const G = GOALS[goal] || GOALS.muscle;
   const recent = [...data.sessions].filter((s) => s.date <= today).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 8);
@@ -18,6 +27,18 @@ export function insightFacts(data, user, today) {
     today,
     goal: { id: goal, reps_compound: G.comp.join("–"), reps_isolation: G.iso.join("–"), reps_in_reserve: G.rir, weekly_hard_sets_target: G.band.join("–") },
     session_length_min: user.session_min || 40,
+    insights: {
+      weekly_review: {
+        this_week_so_far: { days: wr.daysIn, workouts: wr.thisWeek.sessions, working_sets: wr.thisWeek.sets, tonnes: wr.thisWeek.tonnes, hit: hitOut(wr.thisWeek.hit) },
+        last_week: { workouts: wr.lastWeek.sessions, working_sets: wr.lastWeek.sets, tonnes: wr.lastWeek.tonnes, hit: hitOut(wr.lastWeek.hit) },
+        avg_of_4_weeks_before: { workouts: wr.avg4.sessions, working_sets: wr.avg4.sets, tonnes: wr.avg4.tonnes, hit: hitOut(wr.avg4.hit) },
+      },
+      key_lifts_e1rm_12_weeks: lifts.map((t) => ({ n: t.n, first: t.first, last: t.last, pct_per_month: pct(t.pctMonth), status: t.status })),
+      consistency_8_weeks: { workouts_per_week: con.perWeek, by_type: con.types, estimated_minutes_per_workout: con.avgMin, planned_minutes: con.planned },
+    },
+    previous_experiment: exp
+      ? { suggested: exp.text, kind: exp.kind, muscle: exp.muscle || "", exercise: exp.exercise || "", switched_on: !!prev.expOn, result: check }
+      : null,
     training_split: r.mode === "ab" ? "full body A/B (each muscle twice a week with two sessions)" : "upper/lower",
     next_session: r.next.variant ? `full body ${r.next.variant}` : r.next.tag,
     sessions_per_week: { last_4_weeks: r1(r.last4), previous_4_weeks: r1(r.prev4) },
@@ -63,5 +84,19 @@ export function sessionFacts(data, user, sessionId, focus = []) {
       focus_muscles_this_week: focus,
       recent_workouts: recent.map((x) => ({ date: x.date, type: x.tag || "", ex: (x.ex || []).map((e) => `${e.n}: ${String(e.s).slice(0, 60)}`) })),
     },
+  };
+}
+
+// Data for the AI monthly summary: the month's numbers plus the weekly reviews.
+export function monthFacts(data, user, month, weekly = []) {
+  setMuscleOverrides(data.muscles || {});
+  const m = monthStats(data.sessions, month);
+  setMuscleOverrides({});
+  const goal = user.goal || "muscle";
+  return {
+    goal,
+    month: { month, workouts: m.sessions, working_sets: m.sets, tonnes: m.tonnes, hit: hitOut(m.hit), previous_month: { workouts: m.previous.sessions, working_sets: m.previous.sets, tonnes: m.previous.tonnes } },
+    key_lifts: m.trends,
+    weekly_reviews: weekly.map((w) => ({ date: w.createdAt.slice(0, 10), title: w.title, summary: w.summary, experiment: w.experiment?.text || "", experiment_on: !!w.expOn, last_experiment: w.lastExperiment || "" })),
   };
 }

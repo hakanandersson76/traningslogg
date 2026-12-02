@@ -3,21 +3,26 @@ import { t as _, tagName, tagShort, tn as _n } from "../../i18n.js";
 import { MUSCLES, musclesOf, setMuscleOverrides } from "../../muscles.js";
 import { S } from "../state.js";
 import { api, save } from "../api.js";
-import { coachNow, focusNow, goalNow, nextName, typeNote, typePicker } from "../data.js";
+import { coachNow, experimentNow, focusNow, nextName, typeNote, typePicker } from "../data.js";
+import { renderWeek } from "./plan.js";
 import { render } from "../main.js";
 import { TAGS, TODAY, addD, chip, copyBtn, esc, fmt, isoWeek, nice, rirTxt, srcHTML } from "../util.js";
 
 export function renderCoach() {
-  if (!S.sessions.length) return `<p class="empty">${_("Inga pass än. Importera eller logga ett pass först.")}</p>`;
+  const week = renderWeek();
+  if (!S.sessions.length)
+    return week + `<p class="empty">${_("Inga pass än. Importera eller logga ett pass först.")}</p>`;
   const r = coachNow();
   const n = r.next,
-    G = r.G;
+    G = r.G,
+    B = G.band;
   const when = n.date === TODAY ? _("idag") : n.date === addD(TODAY, 1) ? _("i morgon") : nice(n.date);
   const hasPlan = S.plans.find((p) => p.date === n.date && !p.done);
   const kindTxt = {
     weight: _("Öka vikt"),
     reps: _("Fler reps"),
     repeat: _("Upprepa"),
+    deload: _("Lättare vecka"),
     lower: _("Sänk"),
     time: _("Längre"),
     plateau: _("Platå"),
@@ -32,41 +37,16 @@ export function renderCoach() {
       ? `<label class="swapw">${_("Byt")} ▾<select data-swap="${esc(p.orig)}" aria-label="${_("Byt övning")}">${opts.map((o) => `<option value="${esc(o)}" ${o === p.n ? "selected" : ""}>${o === p.n ? _("Byt övning") : esc(o)}</option>`).join("")}</select></label>`
       : "";
   };
-  let h = `<div class="row" style="margin-bottom:12px"><span class="muted">${_("Ditt mål:")}</span><b>${_(G.label)}</b><span class="muted">· ${_("{a} reps i basövningar, {b} i isolationsövningar, {r} reps kvar", { a: `${G.comp[0]}–${G.comp[1]}`, b: `${G.iso[0]}–${G.iso[1]}`, r: G.rir })}</span><a href="#settings" class="linkbtn" style="font-size:15px">${_("Ändra")}</a></div>
+  let h = `${week}<div class="row" style="margin:18px 0 12px"><span class="muted">${_("Ditt mål:")}</span><b>${_(G.label)}</b><span class="muted">· ${_("{a} reps i basövningar, {b} i isolationsövningar, {r} reps kvar", { a: `${G.comp[0]}–${G.comp[1]}`, b: `${G.iso[0]}–${G.iso[1]}`, r: G.rir })}</span><a href="#settings" class="linkbtn" style="font-size:15px">${_("Ändra")}</a></div>
   <section class="hero"><div><span class="muted">${_("Nästa pass, {when}", { when })}</span><h2>${chip(n.tag)} ${nextName(n)}</h2>${typePicker(n)}${typeNote(n)}<p style="margin:10px 0 6px">${esc(n.why)}${n.abWhy ? " " + esc(n.abWhy) : ""}</p>
   ${n.restWhy ? `<div class="warnbox">${esc(n.restWhy)}</div>` : ""}${srcHTML(n.src)}
   <div class="row" style="margin-top:12px"><button class="pri" data-act="cstart">${_("Starta passet")}</button><button data-act="cplan">${hasPlan ? _("Ersätt planen") : _("Lägg i planen")}</button>${copyBtn()}</div></div>
-  <div><ul class="pl">${r.plan.map((p) => `<li><span>${esc(p.n)}<span class="k ${p.kind}">${p.focus ? _("Fokus") : p.added ? _("Tillagd") : kindTxt[p.kind] || ""}</span>${swapSel(p)}</span><b>${esc(p.target) || "–"}</b><small>${esc(p.why)}${p.last ? ` ${_("Senast {d}", { d: nice(p.last.date) })}: ${esc(p.last.s)}${rirTxt(p.last.rir)}.` : ""}</small>${srcHTML(p.src)}</li>`).join("") || `<li><span class="muted">${_("Inga tidigare {t}-pass att utgå från.", { t: tagShort(n.tag) })}</span></li>`}</ul>${r.plan.length ? `<p class="muted" style="margin:8px 0 0;font-size:14px">${_("Cirka {m} min av dina {t} min, {n} arbetsset (x3 = tre likadana set), uppvärmning ej inräknad.", { m: r.plan.minutes, t: r.minutes, n: r.plan.reduce((a, p) => a + (p.sets || 0), 0) })}${r.plan.dropped?.length ? " " + _("Fick inte plats: {list}.", { list: r.plan.dropped.map(esc).join(", ") }) : ""} <a href="#settings">${_("Ändra passlängd")}</a></p>${srcHTML(["rule"])}` : ""}</div></section>`;
-  if (S.aiOn)
-    h += `<p class="muted" style="margin:0 0 12px">${_('Veckans AI-insikt finns på <a href="#home">Hem</a>.')}${focusNow().length ? " " + _("Fokus från insikten används i förslaget.") : ""}</p>`;
+  <div><ul class="pl">${r.plan.map((p) => `<li><span>${esc(p.n)}<span class="k ${p.kind}">${p.exp ? _("Experiment") : p.focus ? _("Fokus") : p.added ? _("Tillagd") : kindTxt[p.kind] || ""}</span>${swapSel(p)}</span><b>${esc(p.target) || "–"}</b><small>${esc(p.why)}${p.last ? ` ${_("Senast {d}", { d: nice(p.last.date) })}: ${esc(p.last.s)}${rirTxt(p.last.rir)}.` : ""}</small>${srcHTML(p.src)}</li>`).join("") || `<li><span class="muted">${_("Inga tidigare {t}-pass att utgå från.", { t: tagShort(n.tag) })}</span></li>`}</ul>${r.plan.length ? `<p class="muted" style="margin:8px 0 0;font-size:14px">${_("Cirka {m} min av dina {t} min, {n} arbetsset (x3 = tre likadana set), uppvärmning ej inräknad.", { m: r.plan.minutes, t: r.minutes, n: r.plan.reduce((a, p) => a + (p.sets || 0), 0) })}${r.plan.dropped?.length ? " " + _("Fick inte plats: {list}.", { list: r.plan.dropped.map(esc).join(", ") }) : ""} <a href="#settings">${_("Ändra passlängd")}</a></p>${srcHTML(["rule"])}` : ""}</div></section>`;
+  const ex = experimentNow();
+  h += `<p class="muted" style="margin:0 0 12px">${ex ? _("Veckans experiment används i förslaget: {t}", { t: esc(ex.text) }) + " " : focusNow().length ? _("Fokus från insikten används i förslaget.") + " " : ""}${_('Analys, trender och veckans genomgång finns under <a href="#insights">Insikter</a>.')}</p>`;
   if (r.notes.length)
     h += `<h3 style="font-size:24px;margin-bottom:4px">${_("Att tänka på")}</h3><ul class="notes">${r.notes.map((x) => `<li class="${x.k}">${esc(x.t)}${srcHTML(x.src)}</li>`).join("")}</ul>`;
-  const mx = Math.max(3, ...r.weeks.map((w) => w.total));
-  const B = G.band,
-    VT = r.volTarget,
-    SC = Math.max(B[0] * 1.25, VT.target * 2, ...r.vol.map((v) => v.perWeek + 1)); // scale: your level and target readable; the band runs on past the edge
-  const dl = (v) => {
-    const d = Math.round(v.delta * 10) / 10;
-    return Math.abs(d) < 0.5
-      ? `<small class="muted">±0</small>`
-      : `<small class="${d > 0 ? "up" : "muted"}">${d > 0 ? "+" : "−"}${fmt(Math.abs(d))}</small>`;
-  };
-  h += `<div class="cols"><div><h3>${_("Gånger per vecka och muskelgrupp")}</h3><p class="muted" style="margin:0 0 10px">${_("Snitt senaste 4 veckorna. Streckad linje = målet 2 gånger.")}</p>
-  <div class="freq">${r.freq.map((f) => `<span>${_(f.name)}</span><span class="bar"><u style="left:${(2 / 4) * 100}%"></u><i style="width:${(Math.min(f.perWeek, 4) / 4) * 100}%;background:${f.g !== "core" && f.perWeek < 1.75 ? "var(--red)" : "var(--ink)"}"></i></span><b>${fmt(Math.round(f.perWeek * 10) / 10)}</b>`).join("")}</div>${srcHTML(["schoenfeld2016", "schoenfeld2019"])}</div>
-  <div><h3>${_("Tunga set per vecka")}</h3><p class="muted" style="margin:0 0 10px">${_("Snitt senaste 4 veckorna. Svart streck = ditt mål, {t} set – vad {f} pass × {m} min räcker till. Ljust band = {a}–{b} set, nära maximal tillväxt.", { t: VT.target, f: fmt(VT.freq), m: VT.minutes, a: B[0], b: B[1] })} ${_("Siffran efter stapeln är förändringen mot de 4 veckorna innan.")} ${_("Gråa muskler är mindre och har inget eget mål.")} ${r.rirShare < 0.3 ? _("Utan loggade reps kvar räknas alla arbetsset som tunga.") : _("Set med 4+ reps kvar räknas som halva eller inget.")}</p>
-  <div class="vol">${r.vol.map((v) => `<span${v.main ? "" : ` class="muted" title="${_("Mindre muskel, inget volymmål")}"`}>${_(v.name)}</span><span class="bar"><u style="left:${(Math.min(B[0], SC) / SC) * 100}%;right:${Math.max(0, 100 - (B[1] / SC) * 100)}%${B[1] > SC ? ";border-right:0;border-radius:0" : ""}"></u>${v.main ? `<s style="left:${(VT.target / SC) * 100}%"></s>` : ""}<i class="${v.main && v.perWeek >= VT.target - 0.5 ? "ok" : ""}" style="width:${(Math.min(v.perWeek, SC) / SC) * 100}%"></i></span><b>${fmt(Math.round(v.perWeek * 10) / 10)} ${dl(v)}</b>`).join("")}</div>${srcHTML(goalNow() === "health" ? ["rule"] : ["ralston2017", "pelland2024"])}</div></div>
-  <div class="cols"><div><h3>${_("Pass per vecka")}</h3><p class="muted" style="margin:0">${_("Snitt {a} senaste 4 veckorna ({b} innan). Otaggade pass färgas efter övningarna.", { a: fmt(Math.round(r.last4 * 10) / 10), b: fmt(Math.round(r.prev4 * 10) / 10) })}</p>
-  <div class="wk" style="margin-bottom:26px">${r.weeks.map((w) => `<div title="${_("v{w}: {n} pass", { w: isoWeek(w.start), n: w.total })}">${["ÖK", "NK", "HK", ""].map((t) => (w[t] ? `<i style="height:${(w[t] / mx) * 100}%;background:var(--${TAGS[t][1]})"></i>` : "")).join("")}<span>${isoWeek(w.start)}</span></div>`).join("")}</div></div></div>`;
-  const li = (arr, f) =>
-    arr.length ? `<ul class="tl">${arr.map(f).join("")}</ul>` : `<p class="muted">${_("Inget just nu.")}</p>`;
-  const exl = (n) => `<a href="#progress" data-ex="${esc(n)}">${esc(n)}</a>`;
-  const dp = (t) => `${t.delta > 0 ? "+" : "−"}${Math.abs(Math.round(t.delta * 100))} %`;
-  h += `<div class="cols"><div><h3>${_("Framsteg")}</h3><p class="muted" style="margin:0 0 6px">${_("Beräknat 1RM, senaste 3 passen mot de 3 innan.")}</p>${li(r.up.slice(0, 8), (t) => `<li>${exl(t.n)}<em>${dp(t)}</em></li>`)}</div>
-  <div><h3>${_("Står still")}</h3><p class="muted" style="margin:0 0 6px">${_("Ingen ökning senaste 4 passen. Byt repsintervall eller variant.")}</p>${li(r.flat.slice(0, 8), (t) => `<li>${exl(t.n)}<em>${t.lastTop.r}@${fmt(t.lastTop.w)}</em></li>`)}</div>
-  <div><h3>${_("Tappat")}</h3><p class="muted" style="margin:0 0 6px">${_("Kan vara medvetet (djupare, bättre teknik) – kolla anteckningarna.")}</p>${li(r.down.slice(0, 8), (t) => `<li>${exl(t.n)}<em>${dp(t)}</em></li>`)}</div></div>
-  <div class="cols"><div><h3>${_("Nya rekord, 30 dagar")}</h3>${li(r.prs, (p) => `<li>${exl(p.n)}<em>${p.top.r}@${fmt(p.top.w)} · ${nice(p.date)}</em></li>`)}</div>
-  <div><h3>${_("Bortglömda övningar")}</h3><p class="muted" style="margin:0 0 6px">${_("Gjorda ofta förut, inte senaste 45 dagarna.")}</p>${li(r.neglected, (x) => `<li>${exl(x.n)}<em>${_("{d} d sedan · {n} pass", { d: x.since, n: x.count })}</em></li>`)}</div></div>
-  ${musclePanel(r)}
+  h += `  ${musclePanel(r)}
   <section class="panel"><h2>${_("Så tänker coachen")}</h2>
   <ul class="refs"><li>${_("<b>Ökning:</b> dubbel progression – fler reps inom ditt intervall, sedan mer vikt. Kändes det lätt (3+ reps kvar) ökar den snabbare.")}</li>
   <li>${_("<b>Hur nära failure:</b> {r} reps kvar i sista setet för målet {g}.", { r: G.rir, g: _(G.label).toLowerCase() })}</li>

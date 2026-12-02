@@ -909,6 +909,41 @@ export function weeklyCounts(sessions, today, n = 12) {
 }
 
 // Everything the coach view shows.
+// ---- weekly experiment ----
+export const EXPERIMENTS = ["extra_set", "add_exercise", "deload"];
+export function applyExperiment(plan, exp) {
+  if (!exp || !plan.length) return plan;
+  if (exp.kind === "extra_set" && MUSCLES[exp.muscle]) {
+    let n = 0;
+    for (const x of plan) {
+      if (n >= 2 || musclesOf(x.n).p[0] !== exp.muscle) continue;
+      x.sets += 1;
+      x.target = withSets(x.one, x.sets);
+      x.exp = true;
+      x.why =
+        tx("Veckans experiment: ett extra set för {muscle}.", { muscle: tx(MUSCLES[exp.muscle].name).toLowerCase() }) +
+        " " +
+        x.why;
+      n++;
+    }
+  }
+  if (exp.kind === "deload" && exp.exercise) {
+    for (const x of plan) {
+      if (norm(x.n) !== norm(exp.exercise)) continue;
+      const m = String(x.one).match(/^(\d+)@([\d.,]+)/);
+      if (!m) continue;
+      const w = +m[2].replace(",", ".");
+      x.one = `${m[1]}@${fmt(roundTo(w * 0.9, stepFor(w)))}`;
+      x.target = withSets(x.one, x.sets);
+      x.kind = "deload";
+      x.exp = true;
+      x.why = tx("Veckans experiment: en lättare vecka med cirka 90 % av vikten och samma reps.") + " " + x.why;
+    }
+  }
+  plan.minutes = Math.round(sessionMinutes(plan));
+  return plan;
+}
+
 export function coachReport(sessions, today, goal = "muscle", minutes = 0, opts = {}) {
   const G = goalOf(goal);
   const hist = history(sessions);
@@ -935,7 +970,15 @@ export function coachReport(sessions, today, goal = "muscle", minutes = 0, opts 
       o,
     });
   }
-  const plan = proposeSession(sessions, next.tag, next.date, goal, minutes, { ...opts, variant: next.variant });
+  // The weekly experiment (from the AI review, switched on by the user): an added
+  // exercise works like a focus muscle; extra sets and a lighter week adjust the plan.
+  const exp = opts.experiment || null;
+  const focus = [...(opts.focus || [])];
+  if (exp?.kind === "add_exercise" && exp.muscle && !focus.includes(exp.muscle)) focus.push(exp.muscle);
+  const plan = applyExperiment(
+    proposeSession(sessions, next.tag, next.date, goal, minutes, { ...opts, focus, variant: next.variant }),
+    exp,
+  );
   const trends = [];
   for (const [n, entries] of hist) {
     const t = trendOf(entries, today);

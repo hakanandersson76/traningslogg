@@ -2,13 +2,13 @@ import { getLang, months, t as _ } from "../../i18n.js";
 import { parseSets } from "../../parse.js";
 import { S } from "../state.js";
 import { exIndex } from "../data.js";
-import { $, ds, e1rm, esc, fmt, histNav, mmss, nice, pd, topSet } from "../util.js";
+import { $, ds, e1rm, esc, fmt, insNav, mmss, nice, pd, topSet } from "../util.js";
 
 export function renderProgress() {
   // A–Z in the app language's order (å, ä, ö last in Swedish), case-insensitive.
   const idx = exIndex();
   const names = [...idx.keys()].sort((a, b) => a.localeCompare(b, getLang(), { sensitivity: "base" }));
-  if (!names.length) return histNav("progress") + `<p class="empty">${_("Inga pass än.")}</p>`;
+  if (!names.length) return insNav("progress") + `<p class="empty">${_("Inga pass än.")}</p>`;
   // Default: the exercise done most often.
   if (!S.progEx || !idx.has(S.progEx))
     S.progEx = names.includes("Bänkpress (incline)")
@@ -30,7 +30,7 @@ export function renderProgress() {
     last = wt[wt.length - 1];
   const best = wt.reduce((a, r) => (!a || r.t.w > a.t.w || (r.t.w === a.t.w && r.t.r > a.t.r) ? r : a), null);
   let h =
-    histNav("progress") +
+    insNav("progress") +
     `<div class="row"><div style="flex:1 1 18em"><label for="pex">${_("Övning")}</label><select id="pex">${names.map((n) => `<option ${n === S.progEx ? "selected" : ""}>${esc(n)} (${idx.get(n).length})</option>`).join("")}</select></div></div>`;
   if (wt.length) {
     const ch = last.t.w - first.t.w;

@@ -9,7 +9,7 @@ import { renderLog } from "./views/editor.js";
 import { keepAwake, loadDraft, renderGym } from "./views/gym.js";
 import { renderHistory } from "./views/history.js";
 import { renderHome } from "./views/home.js";
-import { renderPlan } from "./views/plan.js";
+import { renderInsights } from "./views/insights.js";
 import { renderProgress } from "./views/progress.js";
 import { chooseLang, rememberLang, renderSettings } from "./views/settings.js";
 import { renderTop } from "./views/top.js";
@@ -74,15 +74,16 @@ export function render() {
   const f =
     {
       home: renderHome,
-      plan: renderPlan,
+      plan: renderCoach,
       coach: renderCoach,
+      insights: renderInsights,
       log: renderLog,
       gym: renderGym,
       history: renderHistory,
       progress: renderProgress,
       settings: renderSettings,
       admin: renderAdmin,
-    }[S.view] || renderPlan;
+    }[S.view] || renderHome;
   $("main").innerHTML =
     (S.flash ? `<div class="flash ${S.flash.k}">${esc(_(S.flash.t))}</div>` : "") +
     (S.copyBox !== null
@@ -92,7 +93,9 @@ export function render() {
 }
 export function route() {
   const h = location.hash.slice(1);
-  S.view = ["home", "plan", "coach", "log", "gym", "history", "progress", "settings", "admin"].includes(h) ? h : "home";
+  S.view = ["home", "plan", "coach", "insights", "log", "gym", "history", "progress", "settings", "admin"].includes(h)
+    ? h
+    : "home";
   if (S.view !== "admin") S.resetLink = null;
   if (S.view === "admin" && S.me?.role !== "admin") S.view = "home";
   if (S.view !== "log" && S.view !== "gym") S.ed = null;

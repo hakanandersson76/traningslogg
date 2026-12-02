@@ -45,6 +45,8 @@ export function saveSwaps() {
   } catch (e) {}
 }
 export const focusNow = () => (S.ins.data?.focusOn ? S.ins.data.focus || [] : []);
+// The weekly experiment, when switched on: the coach applies it until the next review.
+export const experimentNow = () => (S.ins.data?.expOn && S.ins.data.experiment ? S.ins.data.experiment : null);
 // Type the user picked instead of the coach's suggestion (for today only).
 export const pickKey = () => (S.me ? "gymlog-type-" + S.me.id : "");
 export function typePicked() {
@@ -65,6 +67,7 @@ export const coachNow = () =>
   coachReport(S.sessions, TODAY, goalNow(), minNow(), {
     swaps: S.swaps,
     focus: focusNow(),
+    experiment: experimentNow(),
     tag: typePicked(),
     split: S.me?.split ?? "auto",
   });

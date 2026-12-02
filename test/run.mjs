@@ -233,6 +233,57 @@ await anna("/api/sessions/2026-11-25-r", { method: "DELETE" });
   globalThis.fetch = realFetch;
   delete env.ANTHROPIC_API_KEY;
 }
+// Insikter: weekly review with an experiment, "Fråga coachen", monthly summary
+{
+  const realFetch = globalThis.fetch;
+  let calls = 0, last = null;
+  const reply = (text, inTok = 3000, outTok = 400) => new Response(JSON.stringify({ content: [{ type: "text", text }], usage: { input_tokens: inTok, output_tokens: outTok } }), { status: 200 });
+  globalThis.fetch = async (url, opt) => {
+    if (!String(url).startsWith("https://api.anthropic.com/")) return realFetch(url, opt);
+    calls++; last = JSON.parse(opt.body);
+    if (/Answer their question/.test(last.system)) return reply("Bänkpressen står still för att du har bytt vikt ofta. Kör samma vikt två pass i rad.", 3000, 120);
+    if (/monthly summary/.test(last.system)) return reply(JSON.stringify({ title: "Stark månad", summary: "Fler pass än förra månaden.", highlights: ["a", "b", "c", "d"], next_month: ["x", "y", "z"] }));
+    return reply(JSON.stringify({ title: "Vecka", summary: "Bra.", good: [], watch: [], advice: [], focus: [], focus_why: "", experiment: { kind: "deload", exercise: "bänkpress", text: "Kör bänkpressen lättare en vecka.", why: "Den står still." }, last_experiment: "" }));
+  };
+  Object.assign(env, { ANTHROPIC_API_KEY: "test-key", AI_USER_CAP_SEK: "20", AI_TOTAL_CAP_SEK: "100" });
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
+  const d = new Date(today + "T00:00:00Z"); d.setUTCDate(15); d.setUTCMonth(d.getUTCMonth() - 1);
+  const lastMonth = d.toISOString().slice(0, 10);
+  const jo = client();
+  await post(jo, "/api/auth/register", { email: "jo@example.com", password: "Blue-Lamp-Shines-7", firstName: "Jo", lastName: "Ek" });
+  const joId = env.DB.db.prepare("SELECT id FROM users WHERE email = 'jo@example.com'").get().id;
+  await post(admin, `/api/admin/users/${joId}/approve`, {});
+  await post(jo, "/api/auth/login", { email: "jo@example.com", password: "Blue-Lamp-Shines-7" });
+  await put(jo, "/api/sessions/" + lastMonth + "-jo", { date: lastMonth, tag: "HK", note: "", ex: [{ n: "Bänkpress", s: "8@60, 8@60" }] });
+  await put(jo, "/api/sessions/" + today + "-jo", { date: today, tag: "ÖK", note: "", ex: [{ n: "Bänkpress", s: "8@60, 8@60" }, { n: "Kabelrodd", s: "10@50" }] });
+  let r = await jo("/api/ai/insight");
+  const ins = r.body.insight;
+  assert(ins.experiment && ins.experiment.kind === "deload" && ins.experiment.exercise === "Bänkpress" && ins.expOn === false, "experiment: suggested, exercise name matched to the log, off until switched on");
+  const facts = JSON.parse(last.messages[0].content.replace(/^[^{]*/, ""));
+  assert(facts.insights.weekly_review.this_week_so_far.workouts >= 1 && Array.isArray(facts.insights.key_lifts_e1rm_12_weeks) && facts.previous_experiment === null && /ONE small experiment/.test(last.system), "insights: AI gets the weekly review, key lifts and consistency");
+  r = await post(jo, "/api/ai/insight/experiment", { on: true });
+  assert(r.body.insight.expOn === true && r.body.insight.expFrom === today, "experiment: switched on from today");
+  env.DB.db.prepare("UPDATE ai_insights SET created_at = datetime('now', '-8 days') WHERE user_id = ?").run(joId);
+  r = await jo("/api/ai/insight");
+  const f2 = JSON.parse(last.messages[0].content.replace(/^[^{]*/, ""));
+  assert(r.body.created && f2.previous_experiment && f2.previous_experiment.switched_on === true && f2.previous_experiment.result.exercise === "Bänkpress", "experiment: the next review gets how it went (before/after)");
+  const { cleanExperiment } = await import("../src/ai.js");
+  assert(cleanExperiment({ kind: "extra_set", muscle: "rygg", text: "Ett set till." }).muscle === "rygg" && cleanExperiment({ kind: "extra_set", muscle: "vingar", text: "x" }) === null && cleanExperiment({ kind: "deload", exercise: "Okänd", text: "x" }, ["Bänkpress"]) === null && cleanExperiment({ kind: "none" }) === null, "experiment: only kinds, muscles and exercises the coach can apply");
+  const n0 = calls;
+  r = await post(jo, "/api/ai/ask", { q: "Varför står bänkpressen still?", lang: "sv", prior: [{ q: "Hur går det?", a: "Bra." }] });
+  assert(r.status === 200 && /samma vikt/.test(r.body.answer) && calls === n0 + 1 && /Question: Varför står/.test(last.messages[0].content) && /Earlier question: Hur går det/.test(last.messages[0].content), "ask: answered from the training data, with the last questions as context");
+  assert((await post(jo, "/api/ai/ask", { q: "" })).status === 400, "ask: empty question refused");
+  env.DB.db.prepare("INSERT INTO ai_usage (user_id, at, feature, model, in_tok, out_tok, cost_sek) SELECT ?1, datetime('now'), 'ask', 'm', 0, 0, 0 FROM (SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12 UNION ALL SELECT 13 UNION ALL SELECT 14 UNION ALL SELECT 15 UNION ALL SELECT 16 UNION ALL SELECT 17 UNION ALL SELECT 18 UNION ALL SELECT 19)").run(joId);
+  r = await post(jo, "/api/ai/ask", { q: "En fråga till?" });
+  assert(r.status === 429, "ask: at most 20 questions a day");
+  r = await jo("/api/ai/monthly?lang=sv");
+  assert(r.body.created && r.body.month === lastMonth.slice(0, 7) && r.body.monthly.highlights.length === 3 && r.body.monthly.nextMonth.length === 2 && r.body.monthly.stats.workouts === 1, "monthly: last month's summary made once there was training");
+  const n1 = calls;
+  r = await jo("/api/ai/monthly?lang=sv");
+  assert(!r.body.created && r.body.monthly.title === "Stark månad" && calls === n1, "monthly: stored, not made again");
+  globalThis.fetch = realFetch;
+  delete env.ANTHROPIC_API_KEY;
+}
 // Coach feedback on a saved session: rules always, AI comment when on, stored
 {
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
@@ -538,6 +589,35 @@ assert(!legs35.dropped.length && legs35.filter((x) => groupOf(x.n) === "ben").le
   const pk = coachReport(seedS, "2026-11-29", "muscle", 35, { tag: "NK" });
   assert(pk.next.tag === "NK" && !pk.next.variant && pk.next.suggested === "HK", "A/B: picking lower body still works");
 }
+{
+  // Insikter (rule-based)
+  const I = await import("../public/insights.js");
+  const wr = I.weeklyReview(seedS, "2026-11-20");
+  assert(wr.weekStart === "2026-11-16" && wr.thisWeek.sessions === 1 && wr.lastWeek.sessions === 0 && wr.avg4.sessions === 2.8 && wr.avg4.hit.n > 0 && wr.avg4.hit.rate > 0.3 && wr.avg4.hit.rate < 0.6, "insights: weekly review (this week, last week, 4-week average, hit rate)");
+  const ser = I.weeklySeries(seedS, "2026-11-20");
+  assert(ser.length === 12 && ser.at(-2).sessions === 0 && ser.at(-2).hitRate === null && ser.at(-1).start === "2026-11-16", "insights: 12 weeks of workouts and hit rate");
+  const tr = I.strengthTrends(seedS, "2026-11-20");
+  const inc = tr.find((t) => t.n === "Bänkpress (incline)");
+  assert(tr.length === 6 && tr[0].compound && inc && inc.status === "up" && inc.pctMonth > 0.05 && inc.last === 27, "insights: key lifts, compound first, with trend per month");
+  const hm = I.volumeHeatmap(seedS, "2026-11-20", "muscle", 35);
+  assert(hm.weeks.length === 8 && hm.target === 5 && hm.muscles.length === 8 && hm.weeks.at(-2).vol.rygg === 0 && hm.weeks.at(-1).partial, "insights: volume heatmap, 8 muscles × 8 weeks, against the personal target");
+  const con = I.consistency(seedS, "2026-11-20", 35);
+  assert(con.perWeek === 2 && con.types.ÖK === 12 && con.avgMin > 20 && con.avgMin < 50, "insights: consistency (workouts a week, types, estimated length)");
+  const ec = I.experimentCheck(seedS, { kind: "extra_set", muscle: "rygg" }, "2026-11-10", "2026-11-20");
+  assert(ec.setsPerWeekBefore > ec.setsPerWeekAfter && ec.sessionsAfter === 1, "insights: experiment check compares before and after");
+  const ms = I.monthStats(seedS, "2026-10");
+  assert(ms.sessions === 10 && ms.previous.sessions === 7 && ms.tonnes > 20 && ms.trends.length, "insights: month numbers for the monthly summary");
+  // Experiments applied by the coach
+  const base = coachReport(seedS, "2026-11-29", "muscle", 35, { variant: "A" }).plan;
+  const row = coachReport(seedS, "2026-11-29", "muscle", 35, { variant: "A", experiment: { kind: "extra_set", muscle: "rygg" } }).plan;
+  const kb = (p) => p.find((x) => x.n === "Kabelrodd");
+  assert(kb(row).sets === kb(base).sets + 1 && kb(row).exp && /extra set/.test(kb(row).why), "experiment: extra set for the muscle's exercises");
+  const dl = coachReport(seedS, "2026-11-29", "muscle", 35, { variant: "A", experiment: { kind: "deload", exercise: "Bänkpress (incline)" } }).plan;
+  const bi = (p) => p.find((x) => x.n === "Bänkpress (incline)");
+  assert(bi(base).target.startsWith("7@22,5") && bi(dl).target.startsWith("7@20") && bi(dl).kind === "deload", "experiment: lighter week (~90 %, same reps) for one exercise");
+  const ad = coachReport(seedS, "2026-11-29", "muscle", 35, { variant: "A", experiment: { kind: "add_exercise", muscle: "vader" } }).plan;
+  assert(ad.some((x) => x.focus && musclesOf0(x.n) === "vader"), "experiment: add an exercise for a muscle");
+}
 const legs20 = proposeSession(seedS, "NK", "2026-11-25", "muscle", 20);
 assert(legs20.minutes <= 20 && legs20.dropped[0] === "Plankan" && legs20.filter((x) => x.sets === 1).length >= legs20.length - 1, "coach: very short: one set each, core left out first");
 const sets35 = legs35.map((x) => x.sets);
@@ -606,9 +686,17 @@ if (serveAt > 0) {
       }
       if (/weekly check-in/.test(b.system)) {
         const en = /English/.test(b.system);
-        const body = en ? { title: "Steady upper body, legs lagging", summary: "You trained once a week lately, down from 2.5. Upper body is moving: Bänkpress (incline) is up, but legs got only one session in four weeks.", good: ["New record in Kabelrodd", "Consistent bench progress"], watch: ["Legs trained once in 4 weeks", "10 exercises have stalled"], advice: ["Book a leg day early this week", "Log reps in reserve so the coach can progress faster"], focus: ["framlår", "säte"], focus_why: "Quads and glutes get the fewest hard sets." }
-          : { title: "Stabil överkropp, benen halkar efter", summary: "Du har tränat en gång i veckan senaste tiden, mot 2,5 innan. Överkroppen går framåt men benen har bara fått ett pass på fyra veckor.", good: ["Nytt rekord i Kabelrodd", "Jämn utveckling i bänkpress"], watch: ["Benen tränade en gång på 4 veckor", "10 övningar står still"], advice: ["Lägg ett benpass tidigt i veckan", "Logga reps kvar så kan coachen öka snabbare"], focus: ["framlår", "säte"], focus_why: "Framsida lår och säte får minst tunga set." };
+        const body = en ? { title: "Steady upper body, legs lagging", summary: "You trained once a week lately, down from 2.5. Upper body is moving: Bänkpress (incline) is up, but legs got only one session in four weeks.", good: ["New record in Kabelrodd", "Consistent bench progress"], watch: ["Legs trained once in 4 weeks", "10 exercises have stalled"], advice: ["Book a leg day early this week", "Log reps in reserve so the coach can progress faster"], focus: ["framlår", "säte"], focus_why: "Quads and glutes get the fewest hard sets.", experiment: { kind: "extra_set", muscle: "framlår", text: "One extra set for your quad exercises this week.", why: "Quads are furthest below your target." }, last_experiment: "" }
+          : { title: "Stabil överkropp, benen halkar efter", summary: "Du har tränat en gång i veckan senaste tiden, mot 2,5 innan. Överkroppen går framåt men benen har bara fått ett pass på fyra veckor.", good: ["Nytt rekord i Kabelrodd", "Jämn utveckling i bänkpress"], watch: ["Benen tränade en gång på 4 veckor", "10 övningar står still"], advice: ["Lägg ett benpass tidigt i veckan", "Logga reps kvar så kan coachen öka snabbare"], focus: ["framlår", "säte"], focus_why: "Framsida lår och säte får minst tunga set.", experiment: { kind: "extra_set", muscle: "framlår", text: "Ett extra set i dina övningar för framsida lår den här veckan.", why: "Framsida lår ligger längst under ditt mål." }, last_experiment: "" };
         return new Response(JSON.stringify({ content: [{ type: "text", text: JSON.stringify(body) }], usage: { input_tokens: 3500, output_tokens: 450 } }), { status: 200 });
+      }
+      if (/Answer their question/.test(b.system)) {
+        const en = /English/.test(b.system);
+        return new Response(JSON.stringify({ content: [{ type: "text", text: en ? "Your incline bench went from 18 to 27 kg estimated 1RM in 12 weeks, so it is moving. The last two sessions changed weight each time; repeat 7@22.5 twice before adding a rep." : "Din bänkpress (incline) har gått från 18 till 27 kg beräknat 1RM på tolv veckor, så den rör sig. De två senaste passen bytte du vikt varje gång – kör 7@22,5 två pass i rad innan du lägger på en rep." }], usage: { input_tokens: 3800, output_tokens: 120 } }), { status: 200 });
+      }
+      if (/monthly summary/.test(b.system)) {
+        const body = { title: "Jämn månad med starkare press", summary: "Tio pass i oktober mot sju i september, och nästan 30 ton totalt. Pressövningarna drog ifrån: bänkpress (incline) och bröstpress ökade tydligt. Benen fick färre set än överkroppen.", highlights: ["Tio pass – fler än i september", "Bänkpress (incline) +12 % per månad", "Jämn rytm, inga långa uppehåll"], next_month: ["Ge benen två pass i veckan med helkropp A/B", "Logga reps kvar så coachen kan öka snabbare"], stats: null };
+        return new Response(JSON.stringify({ content: [{ type: "text", text: JSON.stringify(body) }], usage: { input_tokens: 2500, output_tokens: 300 } }), { status: 200 });
       }
       const names = b.messages[0].content.split("\n").map((l) => l.replace(/^- /, ""));
       return new Response(JSON.stringify({ content: [{ type: "text", text: JSON.stringify({ results: names.map((n) => ({ name: n, p: ["rygg"], s: ["biceps"], c: true })) }) }], usage: { input_tokens: 700, output_tokens: 120 } }), { status: 200 });

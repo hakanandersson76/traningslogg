@@ -1603,3 +1603,268 @@ body.gymmode header.band {
     font-size: 32px;
   }
 }
+
+/* ---- Coach: the week plan on top, exercises folded ---- */
+.exfold summary {
+  cursor: pointer;
+  color: var(--soft);
+  font-size: 14px;
+  padding: 2px 0;
+}
+.weekplan {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* ---- Insikter ---- */
+.tblwrap {
+  overflow-x: auto;
+}
+table.review {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+table.review th,
+table.review td {
+  padding: 8px 6px;
+  border-top: 1px solid var(--line);
+  text-align: right;
+  font-size: 16px;
+}
+table.review thead th {
+  border-top: 0;
+  font-size: 13px;
+  color: var(--soft);
+  font-weight: 600;
+  vertical-align: bottom;
+}
+table.review thead th small {
+  display: block;
+  font-weight: 400;
+}
+table.review tbody th {
+  text-align: left;
+  font-weight: 600;
+}
+table.review td:nth-child(2) {
+  font-weight: 700;
+}
+.wk2wrap {
+  position: relative;
+}
+.wk2wrap u.mid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(8px + 50%);
+  height: 0;
+  border-top: 1px dashed var(--soft);
+  pointer-events: none;
+  margin-top: -13px;
+}
+.wk2 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  align-items: end;
+  height: 110px;
+  margin: 8px 0 26px;
+}
+.wk2 div {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.wk2 i {
+  display: block;
+  width: 100%;
+  max-width: 22px;
+  background: var(--ink);
+  border-radius: 4px 4px 0 0;
+}
+.wk2 i.hit {
+  background: var(--blue);
+}
+.wk2 em {
+  font-style: normal;
+  color: var(--soft);
+  font-size: 12px;
+}
+.wk2 span {
+  position: absolute;
+  bottom: -20px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--soft);
+}
+.lifts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+.lift {
+  display: block;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--bg);
+}
+.lift b {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lift .spark {
+  display: block;
+  width: 100%;
+  height: 56px;
+  margin: 6px 0;
+  color: var(--soft);
+}
+.lift.up .spark {
+  color: var(--ink);
+}
+.lift .ink {
+  color: var(--ink);
+}
+.badge2 {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--soft);
+}
+.badge2.up {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 40%, transparent);
+}
+.badge2.down {
+  color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 40%, transparent);
+}
+table.heat {
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-variant-numeric: tabular-nums;
+  min-width: 100%;
+}
+table.heat th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--soft);
+  padding: 2px 4px;
+  white-space: nowrap;
+}
+table.heat tbody th {
+  text-align: left;
+  color: var(--ink);
+  font-size: 14px;
+}
+table.heat td {
+  min-width: 34px;
+  height: 30px;
+  text-align: center;
+  font-size: 13px;
+  border-radius: 4px;
+}
+.h0 {
+  background: color-mix(in srgb, var(--soft) 8%, transparent);
+}
+.h1 {
+  background: color-mix(in srgb, var(--blue) 18%, transparent);
+}
+.h2 {
+  background: color-mix(in srgb, var(--blue) 40%, transparent);
+}
+.h3 {
+  background: color-mix(in srgb, var(--blue) 70%, transparent);
+  color: #fff;
+}
+.h4 {
+  background: var(--blue);
+  color: #fff;
+  font-weight: 700;
+}
+.heatkey {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--soft);
+}
+.heatkey i {
+  display: inline-block;
+  width: 16px;
+  height: 12px;
+  border-radius: 3px;
+}
+.stats3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+.stats3 b {
+  display: block;
+  font-size: 22px;
+}
+.stats3 span {
+  color: var(--soft);
+  font-size: 14px;
+}
+.expbox {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--soft);
+}
+.expbox.on {
+  border-style: solid;
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
+}
+.expbox > div {
+  flex: 1;
+  min-width: 220px;
+}
+.lastexp {
+  margin-top: 10px;
+  font-size: 15px;
+}
+.ask .qa {
+  margin: 0 0 12px;
+}
+.ask .q {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+.ask .a {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+details.monthly > summary {
+  cursor: pointer;
+  list-style: revert;
+}
+.pl .k.deload {
+  background: color-mix(in srgb, var(--blue) 15%, transparent);
+}

@@ -32,8 +32,8 @@ const normTag = (t) => {
 const cleanRir = (r) => (r === null || r === undefined || r === "" || !Number.isFinite(+r) ? null : Math.max(0, Math.min(5, Math.round(+r))));
 const GOALS = new Set(["strength", "muscle", "health"]);
 // UI languages (must match LANGS in public/i18n.js). "" = follow the device.
-import { aiEnabled, suggestMuscles, usageReport, spent, aiConfig, latestInsight, insightDue, generateInsight, sessionComment } from "./ai.js";
-import { insightFacts, sessionFacts } from "./facts.js";
+import { aiEnabled, suggestMuscles, usageReport, spent, aiConfig, latestInsight, insightDue, generateInsight, sessionComment, askCoach, latestMonthly, generateMonthly } from "./ai.js";
+import { insightFacts, monthFacts, sessionFacts } from "./facts.js";
 const stockholmToday = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
 const LANGS = new Set(["sv", "en"]);
 // Muscle ids (must match MUSCLES in public/muscles.js).
@@ -352,6 +352,14 @@ async function handleApi(request, env, url) {
       ins = await latestInsight(db, user.id);
       return out();
     }
+    // The weekly experiment: switched on by the user, applied by the coach until the next review.
+    if (sub === "experiment" && method === "POST") {
+      if (!ins || !ins.experiment) return bad("Hittades inte.", 404);
+      const b = (await readBody(request)) || {};
+      await db.prepare("UPDATE ai_insights SET exp_on = ?2, exp_from = ?3 WHERE id = ?1").bind(ins.id, b.on ? 1 : 0, b.on ? stockholmToday() : null).run();
+      ins = await latestInsight(db, user.id);
+      return out();
+    }
     if (sub) return bad("Hittades inte.", 404);
     if (method !== "GET" && method !== "POST") return bad("Hittades inte.", 404);
     if (!aiEnabled(env)) return method === "GET" ? out() : bad("AI är inte aktiverat.", 503);
@@ -363,10 +371,62 @@ async function handleApi(request, env, url) {
     const recent = data.sessions.filter((s) => s.date <= today && s.date >= new Date(Date.now() - 28 * 864e5).toISOString().slice(0, 10));
     if (!recent.length) return manual ? bad("Logga minst ett pass de senaste fyra veckorna först.") : out();
     try {
-      ins = await generateInsight(db, env, user.id, insightFacts(data, user, today), lang, manual ? "manual" : "auto");
+      const names = [...new Set(data.sessions.flatMap((s) => (s.ex || []).map((e) => e.n)).filter(Boolean))];
+      ins = await generateInsight(db, env, user.id, insightFacts(data, user, today, ins), lang, manual ? "manual" : "auto", names);
       return out({ created: true });
     } catch (e) {
       if (e && e.status) { if (e.detail) console.log("AI error:", e.detail); return manual ? bad(e.message, e.status) : out({ error: e.message }); }
+      throw e;
+    }
+  }
+
+  // "Fråga coachen": a free question about one's own training, answered from the
+  // same facts as the weekly review. Counts against the caps; max 20 a day.
+  if (resource === "ai" && key === "ask" && method === "POST") {
+    if (!aiEnabled(env)) return bad("AI är inte aktiverat.", 503);
+    const b = (await readBody(request)) || {};
+    const q = String(b.q || "").trim().slice(0, 500);
+    if (q.length < 3) return bad("Skriv en fråga.");
+    const lang = b.lang === "en" ? "en" : "sv";
+    const data = await getData(db, user.id);
+    const today = stockholmToday();
+    if (!data.sessions.length) return bad("Logga några pass först, så har coachen något att svara utifrån.");
+    try {
+      const prior = Array.isArray(b.prior) ? b.prior.filter((x) => x && x.q && x.a) : [];
+      const answer = await askCoach(db, env, user.id, insightFacts(data, user, today), q, lang, prior);
+      const sp = await spent(db, user.id), c = aiConfig(env);
+      return json({ answer, spent: { user: sp.user, cap: c.userCap } });
+    } catch (e) {
+      if (e && e.status) { if (e.detail) console.log("AI error:", e.detail); return bad(e.message, e.status); }
+      throw e;
+    }
+  }
+
+  // Monthly AI summary of the previous calendar month: made once, the first time
+  // Insikter is opened after the month is over (if there was training that month).
+  if (resource === "ai" && key === "monthly" && method === "GET") {
+    const today = stockholmToday();
+    const d = new Date(today + "T00:00:00Z");
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() - 1);
+    const month = d.toISOString().slice(0, 7);
+    let m = await latestMonthly(db, user.id, month);
+    if (m || !aiEnabled(env)) return json({ month, monthly: m });
+    const data = await getData(db, user.id);
+    if (!data.sessions.some((s) => s.date.slice(0, 7) === month)) return json({ month, monthly: null });
+    const lang = url.searchParams.get("lang") === "en" ? "en" : "sv";
+    const rows = await db.prepare("SELECT id FROM ai_insights WHERE user_id = ?1 AND substr(created_at, 1, 7) = ?2 ORDER BY id").bind(user.id, month).all();
+    const weekly = [];
+    for (const r of rows.results || []) {
+      const w = await db.prepare("SELECT * FROM ai_insights WHERE id = ?1").bind(r.id).first();
+      const body = JSON.parse(w.body);
+      weekly.push({ createdAt: w.created_at, expOn: !!w.exp_on, ...body });
+    }
+    try {
+      m = await generateMonthly(db, env, user.id, monthFacts(data, user, month, weekly), month, lang);
+      return json({ month, monthly: m, created: true });
+    } catch (e) {
+      if (e && e.status) { if (e.detail) console.log("AI error:", e.detail); return json({ month, monthly: null, error: e.message }); }
       throw e;
     }
   }

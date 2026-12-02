@@ -150,6 +150,7 @@ export async function latestInsight(db, userId) {
   const created = r.created_at.replace(" ", "T") + "Z";
   return {
     id: r.id, createdAt: created, trigger: r.trigger, lang: r.lang, model: r.model, focusOn: !!r.focus_on,
+    expOn: !!r.exp_on, expFrom: r.exp_from || null,
     ...JSON.parse(r.body),
     nextAt: new Date(Date.parse(created) + INSIGHT_DAYS * 864e5).toISOString(),
     manualAt: new Date(Date.parse(created) + MANUAL_COOLDOWN_H * 36e5).toISOString(),
@@ -157,15 +158,34 @@ export async function latestInsight(db, userId) {
 }
 export const insightDue = (ins) => !ins || Date.now() >= Date.parse(ins.nextAt);
 
-export async function generateInsight(db, env, userId, facts, lang, trigger) {
+const EXP_KINDS = ["extra_set", "add_exercise", "deload"];
+// Keep only an experiment the coach can actually apply.
+export function cleanExperiment(e, exerciseNames = []) {
+  if (!e || !EXP_KINDS.includes(e.kind)) return null;
+  const str = (x, n) => String(x || "").trim().slice(0, n);
+  const out = { kind: e.kind, text: str(e.text, 240), why: str(e.why, 300) };
+  if (e.kind === "deload") {
+    const n = exerciseNames.find((x) => x.toLowerCase() === String(e.exercise || "").trim().toLowerCase());
+    if (!n) return null;
+    out.exercise = n;
+  } else {
+    if (!FOCUS_OK.includes(e.muscle)) return null;
+    out.muscle = e.muscle;
+  }
+  return out.text ? out : null;
+}
+
+export async function generateInsight(db, env, userId, facts, lang, trigger, exerciseNames = []) {
   const language = lang === "en" ? "English" : "Swedish (svenska, natural and plain)";
   const system = `You are a knowledgeable, friendly personal trainer writing a short weekly check-in for one person who trains in a gym.
 Base everything only on the data you get. Never invent numbers, exercises or events. Use the exercise names as written.
 The person's app has a rule-based coach that sets weights, reps, sets and session type; do not give other numbers for those, and do not contradict it. Judge weekly volume against the personal target in the data, not against the near-max band, and praise increases versus the previous 4 weeks. Comment on patterns, consistency, balance between muscles, what went well and what to watch, and give practical advice for the coming week.
+"insights" holds the rule-based weekly review (this week so far, last week, average of the 4 weeks before; hit rate = share of the coach's targets reached), key lift trends (estimated 1RM, % per month) and consistency. Use them.
+Suggest ONE small experiment for the coming week that the coach can apply, based on the clearest weakness in the data: "extra_set" (one extra set for the exercises of a muscle), "add_exercise" (add an exercise for a muscle) or "deload" (one lighter week, ~90 % weight, for one exercise that is stalled or dropping; use its exact name). Or "none" if nothing stands out. If "previous_experiment" is present, say briefly how it went using its numbers (before/after), noting whether it was switched on and that one week is a short test.
 No medical advice. If notes mention pain or injury, advise easing off and seeing a professional if it persists.
 Write in ${language}. Be concrete and brief; address the person as "du"/"you".
 Answer with JSON only, in this shape:
-{"title": "<max 8 words>", "summary": "<2–3 sentences>", "good": ["<max 3 short points>"], "watch": ["<max 3 short points>"], "advice": ["<max 3 short, concrete tips for this week>"], "focus": ["<0–2 muscle ids that most need extra work, from: ${FOCUS_OK.join(", ")}>"], "focus_why": "<one sentence, empty if no focus>"}`;
+{"title": "<max 8 words>", "summary": "<2–3 sentences>", "good": ["<max 3 short points>"], "watch": ["<max 3 short points>"], "advice": ["<max 3 short, concrete tips for this week>"], "focus": ["<0–2 muscle ids that most need extra work, from: ${FOCUS_OK.join(", ")}>"], "focus_why": "<one sentence, empty if no focus>", "experiment": {"kind": "<extra_set|add_exercise|deload|none>", "muscle": "<muscle id for extra_set/add_exercise, from the list above>", "exercise": "<exact exercise name for deload>", "text": "<one short sentence: what to try this week>", "why": "<one sentence>"}, "last_experiment": "<1–2 sentences on how the previous experiment went, empty if none>"}`;
   const j = await askJson(db, env, userId, "insight", system, "Training data (JSON):\n" + JSON.stringify(facts), 2000);
   const str = (s, n) => String(s || "").trim().slice(0, n);
   const arr = (a) => (Array.isArray(a) ? a.map((x) => str(x, 300)).filter(Boolean).slice(0, 3) : []);
@@ -173,6 +193,8 @@ Answer with JSON only, in this shape:
     title: str(j.title, 80), summary: str(j.summary, 700), good: arr(j.good), watch: arr(j.watch), advice: arr(j.advice),
     focus: (Array.isArray(j.focus) ? [...new Set(j.focus.filter((m) => FOCUS_OK.includes(m)))] : []).slice(0, 2),
     focusWhy: str(j.focus_why, 300),
+    experiment: cleanExperiment(j.experiment, exerciseNames),
+    lastExperiment: str(j.last_experiment, 400),
   };
   if (!body.summary) throw { status: 502, message: "AI-svaret gick inte att läsa. Försök igen senare." };
   await db.prepare("INSERT INTO ai_insights (user_id, created_at, trigger, lang, model, body, focus_on) VALUES (?1, datetime('now'), ?2, ?3, ?4, ?5, 0)")
@@ -195,4 +217,45 @@ Answer with JSON only: {"headline": "<max 7 words>", "comment": "<2–4 sentence
   const out = { headline: str(j.headline, 80), comment: str(j.comment, 900), conclusion: str(j.conclusion, 300), model: aiConfig(env).model };
   if (!out.comment) throw { status: 502, message: "AI-svaret gick inte att läsa. Försök igen senare." };
   return out;
+}
+
+// ---- "Fråga coachen": a free question about one's own training ----
+export const ASK_PER_DAY = 20;
+export async function askCoach(db, env, userId, facts, question, lang, prior = []) {
+  const n = await db
+    .prepare("SELECT COUNT(*) AS n FROM ai_usage WHERE user_id = ?1 AND feature = 'ask' AND at >= datetime('now', '-1 day')")
+    .bind(userId).first();
+  if ((n?.n || 0) >= ASK_PER_DAY) throw { status: 429, message: "Du har ställt många frågor idag. Försök igen i morgon." };
+  const language = lang === "en" ? "English" : "Swedish (svenska, natural and plain)";
+  const system = `You are the person's gym coach in their training app. Answer their question about their own training.
+Base the answer only on the data you get (the app's rule-based analysis and their recent workouts). Never invent numbers, exercises or events; if the data can't answer, say so and say what would help (e.g. logging reps in reserve). Weights, reps, sets and session type come from the app's rule-based coach: you may explain them but not replace them with other numbers. General training knowledge is fine when it is well established; say when something is a rule of thumb.
+No medical advice; if the question is about pain or injury, advise easing off and seeing a professional.
+Write in ${language}, address the person as "du"/"you", 2–6 short sentences or a short list. Plain text, no headings, no markdown tables.`;
+  const ctx = prior.slice(-3).map((x) => `Earlier question: ${String(x.q).slice(0, 300)}\nYour answer: ${String(x.a).slice(0, 600)}`).join("\n\n");
+  const r = await callClaude(db, env, userId, "ask", system,
+    "Training data (JSON):\n" + JSON.stringify(facts) + (ctx ? "\n\n" + ctx : "") + "\n\nQuestion: " + question, 700);
+  const a = String(r.text || "").trim();
+  if (!a) throw { status: 502, message: "AI-svaret gick inte att läsa. Försök igen senare." };
+  return a.slice(0, 2500);
+}
+
+// ---- monthly summary ----
+export async function latestMonthly(db, userId, month) {
+  const r = await db.prepare("SELECT * FROM ai_monthly WHERE user_id = ?1 AND month = ?2").bind(userId, month).first();
+  return r ? { month: r.month, createdAt: r.created_at.replace(" ", "T") + "Z", lang: r.lang, ...JSON.parse(r.body) } : null;
+}
+export async function generateMonthly(db, env, userId, facts, month, lang) {
+  const language = lang === "en" ? "English" : "Swedish (svenska, natural and plain)";
+  const system = `You are a personal trainer writing a short monthly summary for one person who trains in a gym.
+You get the month's numbers (workouts, working sets, tonnes, hit rate = share of the coach's targets reached, compared with the month before), key lift trends (estimated 1RM, % per month), the weekly reviews written during the month and the experiments tried. Base everything only on this data; never invent numbers. Weights, reps and sets come from the app's rule-based coach; don't give other numbers for them.
+Write in ${language}, address the person as "du"/"you", warm and concrete.
+Answer with JSON only: {"title": "<max 8 words>", "summary": "<3–4 sentences>", "highlights": ["<max 3 short points>"], "next_month": ["<max 2 short, concrete priorities for next month>"]}`;
+  const j = await askJson(db, env, userId, "monthly", system, "Month data (JSON):\n" + JSON.stringify(facts), 1500);
+  const str = (x, n) => String(x || "").trim().slice(0, n);
+  const arr = (a, k) => (Array.isArray(a) ? a.map((x) => str(x, 300)).filter(Boolean).slice(0, k) : []);
+  const body = { title: str(j.title, 80), summary: str(j.summary, 900), highlights: arr(j.highlights, 3), nextMonth: arr(j.next_month, 2), stats: facts.month };
+  if (!body.summary) throw { status: 502, message: "AI-svaret gick inte att läsa. Försök igen senare." };
+  await db.prepare("INSERT OR REPLACE INTO ai_monthly (user_id, month, created_at, lang, model, body) VALUES (?1, ?2, datetime('now'), ?3, ?4, ?5)")
+    .bind(userId, month, lang === "en" ? "en" : "sv", aiConfig(env).model, JSON.stringify(body)).run();
+  return latestMonthly(db, userId, month);
 }

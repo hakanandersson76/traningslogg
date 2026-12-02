@@ -19,10 +19,10 @@ export const esc = (s) =>
   );
 export const num = (s) => parseFloat(String(s).replace(",", "."));
 export const fmt = fmtNum;
-// Historik has two parts: the workouts and the progress per exercise.
-export const histNav = (v) =>
+// Insikter has two parts: the overview and the progress per exercise.
+export const insNav = (v) =>
   `<div class="seg subnav" role="tablist">${[
-    ["history", _("Passen")],
+    ["insights", _("Översikt")],
     ["progress", _("Utveckling")],
   ]
     .map(([k, l]) => `<a href="#${k}" role="tab" class="${v === k ? "on" : ""}" aria-selected="${v === k}">${l}</a>`)

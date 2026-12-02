@@ -5,7 +5,7 @@ import { coachNow, nextName, typeNote, typePicker } from "../data.js";
 import { draftSets, loadDraft } from "./gym.js";
 import { TODAY, addD, chip, copyBtn, esc, fmt, isoWeek, nice, pd, srcHTML } from "../util.js";
 import { fbCard } from "./feedback.js";
-import { insightHTML, loadInsight } from "./insight.js";
+import { insightTeaser, loadInsight } from "./insight.js";
 
 // ---- Home: motivation based on behavioural science (see public/home.js) ----
 export function renderHome() {
@@ -68,7 +68,7 @@ export function renderHome() {
       <div class="row"><button class="pri" data-act="cstart">${_("Starta passet")}</button><button data-act="cplan">${_("Lägg i planen")}</button>${copyBtn()}</div>
       ${!planned && !w.met ? `<p class="muted" style="margin:8px 0 0;font-size:14px">${_("Inget pass planerat resten av veckan.")} <a href="#plan">${_("Planera")}</a></p>` : ""}</section>
   </div>
-  ${insightHTML()}
+  ${insightTeaser()}
   <section class="panel"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">${_("Senaste 12 veckorna")}</h3><span class="muted">${_("{a} av 12 veckor med träning", { a: s.activeWeeks12 })}</span></div>
     <div class="wstrip">${s.weeks.map((x, i) => `<div title="${_("v{w}: {n} pass", { w: isoWeek(x.start), n: x.n })}"><i style="height:${(x.n / mxw) * 100}%" class="${x.n >= w.target ? "ok" : x.n ? "some" : ""}${i === 11 ? " now" : ""}"></i><span>${isoWeek(x.start)}</span></div>`).join("")}<u style="bottom:${(w.target / mxw) * 100}%"></u></div>
     <p class="muted" style="margin:6px 0 0;font-size:14px">${_("Streckad linje = veckans mål. Du nådde målet {a} av de 11 senaste hela veckorna.", { a: s.goalWeeks12 })}</p></section>

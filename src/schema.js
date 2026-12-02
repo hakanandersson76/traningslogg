@@ -144,6 +144,23 @@ const V11 = [
   `INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '11')`,
 ];
 
+// Version 12: the weekly review's experiment (on/off and since when) and the
+// AI monthly summaries, one per user and month.
+const V12 = [
+  `ALTER TABLE ai_insights ADD COLUMN exp_on INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE ai_insights ADD COLUMN exp_from TEXT`,
+  `CREATE TABLE IF NOT EXISTS ai_monthly (
+    user_id TEXT NOT NULL,
+    month TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    lang TEXT NOT NULL,
+    model TEXT NOT NULL,
+    body TEXT NOT NULL,
+    PRIMARY KEY (user_id, month)
+  )`,
+  `INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '12')`,
+];
+
 export function ensureSchema(db) {
   ready ??= migrate(db).catch((e) => {
     ready = null;
@@ -167,6 +184,7 @@ async function migrate(db) {
   if (v < 9) await db.batch(V9.map((s) => db.prepare(s)));
   if (v < 10) await db.batch(V10.map((s) => db.prepare(s)));
   if (v < 11) await db.batch(V11.map((s) => db.prepare(s)));
+  if (v < 12) await db.batch(V12.map((s) => db.prepare(s)));
 }
 
 // Create the admin account on first start (from the ADMIN_EMAIL and
