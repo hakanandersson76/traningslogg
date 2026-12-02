@@ -1487,8 +1487,8 @@ td .row {
   align-items: stretch;
 }
 .step button {
-  width: 52px;
-  font-size: 24px;
+  width: 56px;
+  font-size: 28px;
   padding: 0;
 }
 .step button:first-child {
@@ -1500,10 +1500,11 @@ td .row {
 .step input {
   flex: 1;
   min-width: 0;
-  height: 52px;
+  height: 64px;
   text-align: center;
-  font-size: 22px;
-  font-weight: 600;
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   border-radius: 0;
   border-left: 0;
   border-right: 0;
