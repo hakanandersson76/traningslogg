@@ -1479,8 +1479,7 @@ td .row {
   flex-wrap: wrap;
 }
 .gin {
-  flex: 1;
-  min-width: 220px;
+  flex: 1 1 100%;
 }
 .step {
   display: flex;
@@ -1591,5 +1590,16 @@ body.gymmode header.band {
 @media (max-width: 380px) {
   nav a {
     padding: 13px 7px 11px;
+  }
+}
+/* Gym mode on iPad: even larger numbers. */
+@media (min-width: 700px) {
+  .step input {
+    height: 80px;
+    font-size: 44px;
+  }
+  .step button {
+    width: 68px;
+    font-size: 32px;
   }
 }
