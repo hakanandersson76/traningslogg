@@ -70,6 +70,16 @@ In English the labels are UB / LB / FB (Upper / Lower / Full body); the stored t
 - **AI part** (when AI is on and under the caps; always, as Håkan asked): headline, 2–4 sentence comment and a one-sentence conclusion for next time. It gets the workout incl. note and reps in reserve, the rule comparison, sets per muscle, goal, week/streak, focus muscles and the last 4 workouts. Told to lead with wins, treat under-target as day-to-day variation, flag likely logging slips, and not invent numbers. Over a cap → rules only, with the reason. About 0,004 kr per workout.
 - **Shown:** a card at the top of Home right after saving (rules at once, the AI comment a few seconds later; ✕ to close), and under each workout in History ("Coachens feedback"). Older workouts have a "Skapa coachens feedback" link.
 
+## New users (2026-12-02)
+- **Welcome flow** (`public/js/views/welcome.js`, shown on Home while the user has no workouts and `users.onboarded` is 0): 1) goal, 2) workouts per week (1–5) and minutes (30–75), 3) optional paste of old notes → preview (workouts with a date, date range, sets; lines without sets and workouts without a date are listed and skipped) → import. Every step can be skipped; answers are ordinary settings. Home → "Klistra in dem" reopens the import while there are no workouts.
+- **Weekly goal per user** (`users.week_goal`, 1–7, default 2; Inställningar → Veckans mål): Home's weekly goal and the personal volume target (`volumeTarget(..., weekGoal)`: workouts per week = max(weekly goal, actual)).
+- **Starter workout:** with no history the coach suggests full body A from the catalog; each exercise says how to choose a weight, and `next.starterWhy` (first 3 workouts) explains finding starting weights. Home shows a "Kom igång" card until 3 workouts.
+- **Empty screens:** Insikter shows what appears when (first workout / 3 workouts / 2 weeks / an exercise done 4 times) until 6 workouts; Historik explains itself and links to the first workout.
+- **Invite links:** Admin → Bjud in → `POST /api/admin/invites` gives `/?invite=<token>` (hashed in `tokens`, kind `invite`, 7 days, single use, several open). Sign-up with it is active and logged in at once; without it, sign-up still waits for approval.
+- **Add to home screen tip** on iPhone/Android in the browser, once (localStorage `hstip`).
+- **Delete my account** (Inställningar): password + confirm; deletes the user and all their training data; `ai_usage` rows are kept as `deleted` so the monthly caps stay right; the only admin can't delete themself.
+- Schema v13: `users.week_goal`, `users.onboarded` (users with workouts set to 1).
+
 ## Insikter (2026-12-02)
 Home answers "am I on track this week?"; Insikter answers "am I getting stronger, why or why not, and what do I change next week?".
 - **Rule-based** (`public/insights.js`, pure, tested; also used by the Worker for the AI facts):
@@ -142,7 +152,7 @@ public/            static app (served by Workers Assets), no build step: native 
     data.js        glue to the coach: coachNow(), swaps, type pick, session text, copy
     main.js        render(), route(), boot(), login; imports actions.js
     actions.js     event handlers (click/submit/input/change); gym mode's handlers come from an action map
-    views/         home, plan (week section of Coach), coach, insights + insight (AI parts), editor, gym, history, progress,
+    views/         home, welcome (new users), plan (week section of Coach), coach, insights + insight (AI parts), editor, gym, history, progress,
                    feedback, insight, settings, auth, admin, top (header stats + year grid)
   coach.js, home.js, insights.js, muscles.js   coaching and analysis logic (pure, tested; also used by the Worker)
   i18n.js, locales/en.js   language detection, t(), date names, tag labels; English dictionary
@@ -150,7 +160,7 @@ public/            static app (served by Workers Assets), no build step: native 
   manifest.webmanifest, icon-*.png   home-screen app on iPad
 src/worker.js      API: /api/auth/*, /api/account/*, /api/admin/*, /api/data, /api/sessions/:id, /api/plans/:date, /api/import
 src/auth.js        password hashing, login sessions, reset tokens, password rules
-src/schema.js      D1 schema + migrations (v2 = accounts, v3 = approval/status, no email, v4 = RIR + goal, v5 = language, v6 = session length, v7 = own muscle choices, v8 = AI cost log and cache, v9 = weekly AI insights, v10 = session feedback, v11 = training split, v12 = weekly experiment + monthly summaries), run automatically on first request
+src/schema.js      D1 schema + migrations (v2 = accounts, v3 = approval/status, no email, v4 = RIR + goal, v5 = language, v6 = session length, v7 = own muscle choices, v8 = AI cost log and cache, v9 = weekly AI insights, v10 = session feedback, v11 = training split, v12 = weekly experiment + monthly summaries, v13 = weekly goal + welcome flag), run automatically on first request
 data/sessions.json export from v1 (seed for /api/import)
 test/run.mjs       local tests with a fake D1 and fake Anthropic API (npm test); --serve PORT [--fake-ai] for a local app
 test/ci.mjs        runs the tests before every deploy ("build" in wrangler.jsonc): a failing test stops the deploy
