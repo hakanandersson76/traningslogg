@@ -6,7 +6,7 @@ Personal gym planner and training log for Håkan. It replaces the first version,
 
 ## Features (parity with v1)
 - **Plan:** week view (ISO weeks, Mon–Sun). Plan a session per day; "fill from last ÖK/NK/HK" copies the last session of that type with suggested targets.
-- **Navigation (2026-11-29):** four tabs: Hem, Plan, Coach, Historik. Utveckling is part of Historik (`Passen | Utveckling`), Logga pass is the "+" button, Admin opens from the user's name (red badge for tasks) and from Inställningar. Old hashes (`#progress`, `#log`, `#admin`) still work.
+- **Navigation (2026-12-02):** four tabs: Hem, Coach, Insikter, Historik. Coach = the week plan (exercises folded) above the next workout; `#plan` shows the same page. Insikter = Översikt + Utveckling (`#insights`, `#progress`). Logga pass is the "+" button, Admin opens from the user's name (red badge for tasks) and from Inställningar.
 - **Logga pass:** log a session. Starting a planned session prefills targets ("Mål") and marks the plan done.
 - **Gym mode (`#gym`, `public/js/views/gym.js`):** "Starta passet" (Home, Coach, Plan) opens the workout one exercise at a time: target, last time, logged sets, +/- for reps and weight (weight step 1 / 2,5 / 5 kg), "Klart set", undo, rest timer (2:00 compound, 1:30 isolation; rule of thumb), reps in reserve, a free-text set, add exercise. It is another view of the same `S.ed` as the editor (Formulär/Gymläge toggle), so saving and coach feedback are unchanged. Sets are written in the documented format and joined with `, `. The workout in progress is kept in localStorage (`gymdraft:<user>`) until saved or cancelled; Home shows a "Fortsätt" banner. The screen is kept awake where the browser supports it. Its handlers are an action map (`GYM_ACTIONS`).
 - **Klistra in från Anteckningar:** paste one or more sessions written in Notes (e.g. on the iPhone). Header lines `261122 ÖK`, `2026-11-22 nk` or `22/11 HK (note)` start a session; every other line is `Exercise name sets`. Bullets are ignored, name variants are mapped to existing names (case-insensitive), and sessions that already exist are skipped. One session fills the form; several can be saved directly. Parser: `parseSessionText` in `public/parse.js`.
@@ -70,6 +70,20 @@ In English the labels are UB / LB / FB (Upper / Lower / Full body); the stored t
 - **AI part** (when AI is on and under the caps; always, as Håkan asked): headline, 2–4 sentence comment and a one-sentence conclusion for next time. It gets the workout incl. note and reps in reserve, the rule comparison, sets per muscle, goal, week/streak, focus muscles and the last 4 workouts. Told to lead with wins, treat under-target as day-to-day variation, flag likely logging slips, and not invent numbers. Over a cap → rules only, with the reason. About 0,004 kr per workout.
 - **Shown:** a card at the top of Home right after saving (rules at once, the AI comment a few seconds later; ✕ to close), and under each workout in History ("Coachens feedback"). Older workouts have a "Skapa coachens feedback" link.
 
+## Insikter (2026-12-02)
+Home answers "am I on track this week?"; Insikter answers "am I getting stronger, why or why not, and what do I change next week?".
+- **Rule-based** (`public/insights.js`, pure, tested; also used by the Worker for the AI facts):
+  - *Veckan i siffror:* this week so far, last week, average of the 4 weeks before: workouts, working sets (≥80 % of the day's top weight, plus bodyweight/timed), tonnes (reps × kg), and **target hit rate** = share of the coach's targets reached, from `sessionFeedback` (record/above/on target = hit; close/under = miss; new exercises left out).
+  - *Mål nådda per vecka:* hit rate for 12 weeks.
+  - *Styrka i nyckelövningar:* up to 6 lifts done 4+ times in 16 weeks (compound first); best estimated 1RM per session (Epley, ≤12 reps) for 12 weeks, least-squares trend in % per month (±1 % = stalled). Small multiples; tap → Utveckling.
+  - *Tunga set per muskel och vecka:* heatmap, 8 big muscles × 8 weeks, one-hue scale against the personal target, numbers in the cells.
+  - *Regelbundenhet:* workouts per week (8 weeks), by type and A/B (`abOf`), estimated session length from logged sets vs the planned length.
+  - The coach's 4-week analysis (frequency, volume vs target and band, workouts per week, progress/stalled/dropped/records/forgotten) moved here from the Coach tab.
+- **AI** (all within the caps; numbers stay rule-based):
+  - *Weekly review* (the weekly insight, now on Insikter; Home shows title, summary and experiment) gets the review numbers, key lift trends and consistency, and suggests **one experiment** for the week: `extra_set` (muscle), `add_exercise` (muscle) or `deload` (exercise, ~90 % weight, same reps). `cleanExperiment` keeps only what the coach can apply. "Prova i en vecka" sets `exp_on`/`exp_from` (schema v12); `applyExperiment` in coach.js adds it to the suggestion (marked "Experiment") until the next review, which gets `previous_experiment` with `experimentCheck` (before/after sets per week or e1RM, hit rate) and says how it went.
+  - *Fråga coachen:* `POST /api/ai/ask` answers a free question from the same facts plus the last 3 questions (kept in the page only). Max 20 a day.
+  - *Monthly summary:* `GET /api/ai/monthly` makes one summary of the previous month the first time Insikter opens after it (stored in `ai_monthly`), from `monthStats` and that month's weekly reviews.
+
 ## Full body A/B (2026-11-29)
 - Why: at about two sessions a week, an upper/lower split trains each muscle once a week. Full body every time trains each muscle twice with the same two sessions.
 - `AB` in coach.js: A = quads, chest, back, hamstrings, shoulders, core; B = glutes, back, shoulders, quads, chest, triceps, biceps. `abTemplates` picks the user's own exercise per muscle (recent use, compound first for big muscles, done in the last year), else the catalog. A muscle in both gets the most-done exercise in A and the second one in B.
@@ -129,15 +143,15 @@ public/            static app (served by Workers Assets), no build step: native 
     data.js        glue to the coach: coachNow(), swaps, type pick, session text, copy
     main.js        render(), route(), boot(), login; imports actions.js
     actions.js     event handlers (click/submit/input/change); gym mode's handlers come from an action map
-    views/         home, plan, coach, editor (log + paste + text mode), gym (gym mode), history, progress,
+    views/         home, plan (week section of Coach), coach, insights + insight (AI parts), editor, gym, history, progress,
                    feedback, insight, settings, auth, admin, top (header stats + year grid)
-  coach.js, home.js, muscles.js   coaching logic (pure, tested; also used by the Worker)
+  coach.js, home.js, insights.js, muscles.js   coaching and analysis logic (pure, tested; also used by the Worker)
   i18n.js, locales/en.js   language detection, t(), date names, tag labels; English dictionary
   parse.js         set-notation parser, shared with the Worker
   manifest.webmanifest, icon-*.png   home-screen app on iPad
 src/worker.js      API: /api/auth/*, /api/account/*, /api/admin/*, /api/data, /api/sessions/:id, /api/plans/:date, /api/import
 src/auth.js        password hashing, login sessions, reset tokens, password rules
-src/schema.js      D1 schema + migrations (v2 = accounts, v3 = approval/status, no email, v4 = RIR + goal, v5 = language, v6 = session length, v7 = own muscle choices, v8 = AI cost log and cache, v9 = weekly AI insights, v10 = session feedback, v11 = training split), run automatically on first request
+src/schema.js      D1 schema + migrations (v2 = accounts, v3 = approval/status, no email, v4 = RIR + goal, v5 = language, v6 = session length, v7 = own muscle choices, v8 = AI cost log and cache, v9 = weekly AI insights, v10 = session feedback, v11 = training split, v12 = weekly experiment + monthly summaries), run automatically on first request
 data/sessions.json export from v1 (seed for /api/import)
 test/run.mjs       local tests with a fake D1 and fake Anthropic API (npm test); --serve PORT [--fake-ai] for a local app
 test/ci.mjs        runs the tests before every deploy ("build" in wrangler.jsonc): a failing test stops the deploy
