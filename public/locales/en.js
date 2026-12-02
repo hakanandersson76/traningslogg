@@ -625,7 +625,7 @@ export default {
   "Avsluta experimentet": "End the experiment",
   "Beräknat 1RM per pass senaste 12 veckorna (Epley, högst 12 reps räknas). Trenden är en rak linje genom punkterna, i procent per månad. Övningar gjorda minst 4 gånger senaste 16 veckorna, basövningar först.": "Estimated 1RM per session over the last 12 weeks (Epley, at most 12 reps counted). The trend is a straight line through the points, in percent per month. Exercises done at least 4 times in the last 16 weeks, compound lifts first.",
   "Den här veckan": "This week",
-  "Ditt mål är {t} set per stor muskel och vecka. Mörkare = närmare eller över målet. En ljus rad är en muskel som får för lite.": "Your target is {t} sets per big muscle and week. Darker = closer to or over the target. A light row is a muscle that gets too little.",
+  "Ditt mål är {t} set per stor muskel och vecka. Grönt = målet nått eller nära, gult = under halva målet. En rad med mycket gult är en muskel som får för lite.": "Your target is {t} sets per big muscle and week. Green = target met or close, yellow = under half the target. A row with a lot of yellow is a muscle that gets too little.",
   "Experiment": "Experiment",
   "Experimentet är avslutat.": "The experiment has ended.",
   "Experimentet är på. Coachens förslag tar med det.": "The experiment is on. The coach's suggestions include it.",

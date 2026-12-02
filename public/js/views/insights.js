@@ -109,7 +109,7 @@ function liftsHTML(ts) {
 // ---- volume heatmap ----
 function heatHTML(hm) {
   const lvl = (v) => (!v ? 0 : v < hm.target * 0.5 ? 1 : v < hm.target - 0.5 ? 2 : v < hm.target * 1.5 ? 3 : 4);
-  return `<section class="panel"><h2 style="margin-top:0">${_("Tunga set per muskel och vecka")}</h2><p class="muted" style="margin:0 0 10px">${_("Ditt mål är {t} set per stor muskel och vecka. Mörkare = närmare eller över målet. En ljus rad är en muskel som får för lite.", { t: hm.target })}</p>
+  return `<section class="panel"><h2 style="margin-top:0">${_("Tunga set per muskel och vecka")}</h2><p class="muted" style="margin:0 0 10px">${_("Ditt mål är {t} set per stor muskel och vecka. Grönt = målet nått eller nära, gult = under halva målet. En rad med mycket gult är en muskel som får för lite.", { t: hm.target })}</p>
   <div class="tblwrap"><table class="heat"><thead><tr><th></th>${hm.weeks.map((w) => `<th>${_("v{w}", { w: isoWeek(w.start) })}${w.partial ? "*" : ""}</th>`).join("")}</tr></thead>
   <tbody>${hm.muscles
     .map(

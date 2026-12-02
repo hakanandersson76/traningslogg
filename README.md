@@ -76,7 +76,7 @@ Home answers "am I on track this week?"; Insikter answers "am I getting stronger
   - *Veckan i siffror:* this week so far, last week, average of the 4 weeks before: workouts, working sets (≥80 % of the day's top weight, plus bodyweight/timed), tonnes (reps × kg), and **target hit rate** = share of the coach's targets reached, from `sessionFeedback` (record/above/on target = hit; close/under = miss; new exercises left out).
   - *Mål nådda per vecka:* hit rate for 12 weeks.
   - *Styrka i nyckelövningar:* up to 6 lifts done 4+ times in 16 weeks (compound first); best estimated 1RM per session (Epley, ≤12 reps) for 12 weeks, least-squares trend in % per month (±1 % = stalled). Small multiples; tap → Utveckling.
-  - *Tunga set per muskel och vecka:* heatmap, 8 big muscles × 8 weeks, one-hue scale against the personal target, numbers in the cells.
+  - *Tunga set per muskel och vecka:* heatmap, 8 big muscles × 8 weeks against the personal target: grey 0, amber under half, greens close / met / well over (no red), numbers in the cells.
   - *Regelbundenhet:* workouts per week (8 weeks), by type and A/B (`abOf`), estimated session length from logged sets vs the planned length.
   - The coach's 4-week analysis (frequency, volume vs target and band, workouts per week, progress/stalled/dropped/records/forgotten) moved here from the Coach tab.
 - **AI** (all within the caps; numbers stay rule-based):
