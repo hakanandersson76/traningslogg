@@ -70,6 +70,7 @@ export const coachNow = () =>
     experiment: experimentNow(),
     tag: typePicked(),
     split: S.me?.split ?? "auto",
+    weekGoal: S.me?.weekGoal || 2,
   });
 // "Helkropp A" when the coach runs full body A/B, else the type's name.
 export const nextName = (n) => tagName(n.tag) + (n.variant ? " " + n.variant : "");

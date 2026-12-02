@@ -98,7 +98,7 @@ export function feedbackHTML(f, opts = {}) {
 }
 export function fbCard() {
   if (!S.fbNow || !S.fbNow.rules) return "";
-  const s = homeStats(S.sessions, TODAY);
+  const s = homeStats(S.sessions, TODAY, S.me.weekGoal || 2);
   const week =
     _("veckans mål {a}/{b}", { a: s.week.done, b: s.week.target }) +
     (s.streak.current ? " · " + _n(s.streak.current, "svit {n} vecka", "svit {n} veckor") : "");

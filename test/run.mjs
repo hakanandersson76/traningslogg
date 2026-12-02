@@ -233,6 +233,46 @@ await anna("/api/sessions/2026-11-25-r", { method: "DELETE" });
   globalThis.fetch = realFetch;
   delete env.ANTHROPIC_API_KEY;
 }
+// New users: welcome flag, weekly goal, invite links, delete account, starter workout
+{
+  let r = await admin("/api/me");
+  assert(r.body.user.weekGoal === 2 && typeof r.body.user.onboarded === "boolean", "new users: weekly goal defaults to 2; welcome flag returned");
+  // invite link: active at once and logged in
+  r = await post(admin, "/api/admin/invites", {});
+  const tok = new URL(r.body.link).searchParams.get("invite");
+  assert(r.status === 200 && tok && r.body.days === 7, "invite: admin creates a link valid 7 days");
+  const r2 = await post(admin, "/api/admin/invites", {});
+  const tok2 = new URL(r2.body.link).searchParams.get("invite");
+  const kim = client();
+  r = await post(kim, "/api/auth/register", { email: "kim@example.com", password: "Red-Boat-Sails-9", firstName: "Kim", lastName: "Ek", invite: tok });
+  assert(r.status === 200 && r.body.active && r.body.user.status === "active" && r.body.user.onboarded === false, "invite: account active at once");
+  r = await kim("/api/me");
+  assert(r.status === 200 && r.body.user.email === "kim@example.com", "invite: logged in straight away");
+  const lo = client();
+  r = await post(lo, "/api/auth/register", { email: "lo@example.com", password: "Red-Boat-Sails-9", firstName: "Lo", lastName: "Ek", invite: tok });
+  assert(r.status === 400, "invite: a link works only once");
+  r = await post(lo, "/api/auth/register", { email: "lo@example.com", password: "Red-Boat-Sails-9", firstName: "Lo", lastName: "Ek", invite: tok2 });
+  assert(r.body.active, "invite: several links can be open at once");
+  assert((await post(kim, "/api/admin/invites", {})).status === 403, "invite: only admins");
+  r = await post(client(), "/api/auth/register", { email: "mo@example.com", password: "Red-Boat-Sails-9", firstName: "Mo", lastName: "Ek" });
+  assert(/väntar/.test(r.body.message) && !r.body.active, "invite: without a link, sign-up still waits for approval");
+  // welcome flow settings
+  r = await put(kim, "/api/account/week-goal", { n: 3 });
+  assert(r.body.user.weekGoal === 3 && (await put(kim, "/api/account/week-goal", { n: 9 })).status === 400, "weekly goal: 1–7 per user");
+  r = await post(kim, "/api/account/onboarded", {});
+  assert(r.body.user.onboarded === true, "welcome: marked done");
+  // starter workout with no history
+  const st = coachReport([], "2026-12-02", "muscle", 40, { weekGoal: 3 });
+  assert(st.next.tag === "HK" && st.next.variant === "A" && st.plan.length >= 4 && st.plan.every((p) => p.kind === "new" && /Ny övning/.test(p.why)) && /startvikter/.test(st.next.starterWhy), "starter: full body A from the catalog with how to find starting weights");
+  assert(volumeTarget([], "2026-12-02", "muscle", 40, 3).freq === 3 && volumeTarget([], "2026-12-02", "muscle", 40).freq === 2, "weekly goal feeds the volume target");
+  // delete account
+  await put(kim, "/api/sessions/2026-12-01-kim", { date: "2026-12-01", tag: "HK", note: "", ex: [{ n: "Knäböj", s: "8@60" }] });
+  assert((await post(kim, "/api/account/delete", { password: "wrong" })).status === 403, "delete account: needs the password");
+  r = await post(kim, "/api/account/delete", { password: "Red-Boat-Sails-9" });
+  const kimLeft = env.DB.db.prepare("SELECT (SELECT COUNT(*) FROM users WHERE email = 'kim@example.com') + (SELECT COUNT(*) FROM sessions WHERE id = '2026-12-01-kim') + (SELECT COUNT(*) FROM exercises WHERE session_id = '2026-12-01-kim') AS n").get().n;
+  assert(r.status === 200 && kimLeft === 0 && (await kim("/api/me")).status === 401, "delete account: account and all its training gone, logged out");
+  assert((await post(admin, "/api/account/delete", { password: "Test-admin-Lösen#2026" })).status === 400, "delete account: the only admin can't delete themself");
+}
 // Insikter: weekly review with an experiment, monthly summary
 {
   const realFetch = globalThis.fetch;

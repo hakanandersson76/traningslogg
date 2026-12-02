@@ -22,6 +22,11 @@ export async function boot() {
     S.resetToken = q.get("reset");
     S.authMode = "reset";
   }
+  // An invite link from an admin opens the sign-up form; the account is active at once.
+  if (q.get("invite")) {
+    S.invite = q.get("invite");
+    S.authMode = "register";
+  }
   if (q.toString()) history.replaceState(null, "", location.pathname + location.hash);
   try {
     const r = await fetch("/api/me", { credentials: "same-origin" });

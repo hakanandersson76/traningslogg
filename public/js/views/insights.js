@@ -13,22 +13,43 @@ const pct = (x) => (x == null ? "–" : `${Math.round(x * 100)} %`);
 const num = (x) => fmt(Math.round(x * 10) / 10);
 
 export function renderInsights() {
-  if (!S.sessions.length) return insNav("insights") + `<p class="empty">${_("Inga pass än.")}</p>`;
+  if (!S.sessions.length) return insNav("insights") + roadmapHTML();
   if (S.aiOn && !S.ins.state) setTimeout(() => loadInsight(), 0);
   if (S.aiOn && !S.mon.state) setTimeout(() => loadMonthly(), 0);
   const r = coachNow();
   const goal = goalNow();
   const minutes = S.me.sessionMin || 40;
-  let h = insNav("insights");
+  let h = insNav("insights") + (S.sessions.length < 6 ? roadmapHTML() : "");
   h += reviewHTML(weeklyReview(S.sessions, TODAY, goal));
   h += insightHTML();
   h += monthlyHTML();
   h += seriesHTML(weeklySeries(S.sessions, TODAY, goal));
   h += liftsHTML(strengthTrends(S.sessions, TODAY));
-  h += heatHTML(volumeHeatmap(S.sessions, TODAY, goal, minutes));
+  h += heatHTML(volumeHeatmap(S.sessions, TODAY, goal, minutes, 8, S.me.weekGoal || 2));
   h += consistencyHTML(consistency(S.sessions, TODAY, minutes));
   h += `<h2 style="margin:28px 0 6px">${_("Senaste 4 veckorna")}</h2>` + analysisHTML(r);
   return h;
+}
+
+// ---- new users: what will show up here, and when ----
+function roadmapHTML() {
+  const n = S.sessions.length;
+  const weeks = n
+    ? Math.floor(
+        (Date.parse(TODAY) - Date.parse([...S.sessions].sort((a, b) => (a.date < b.date ? -1 : 1))[0].date)) / 6048e5,
+      )
+    : 0;
+  const cnt = {};
+  for (const s of S.sessions) for (const e of s.ex || []) if (e.s) cnt[e.n] = (cnt[e.n] || 0) + 1;
+  const four = Object.values(cnt).some((c) => c >= 4);
+  const items = [
+    [n >= 1, _("Efter första passet: veckan i siffror, coachens feedback på passet och veckans AI-insikt.")],
+    [n >= 3, _("Efter 3 pass: hur ofta du når coachens mål, och coachen föreslår vikter och reps.")],
+    [weeks >= 2, _("Efter 2 veckor: tunga set per muskel och vecka, och hur jämnt du tränar.")],
+    [four, _("När en övning är gjord 4 gånger: styrkekurva och trend för den.")],
+  ];
+  return `<section class="panel"><h2 style="margin-top:0">${_("Det här fylls på allt eftersom")}</h2>
+  <ul class="steps2">${items.map(([ok, t]) => `<li class="${ok ? "done" : ""}">${ok ? "✓" : "○"} ${t}</li>`).join("")}</ul></section>`;
 }
 
 // ---- the week in numbers ----

@@ -52,6 +52,9 @@ export function renderAdmin() {
   let h = S.resetLink
     ? `<div class="linkbox"><span>${_("Länk för nytt lösenord till <b>{name}</b> (gäller {h} timmar, kan användas en gång):", { name: esc(S.resetLink.name), h: S.resetLink.hours })}</span><code>${esc(S.resetLink.link)}</code><button class="sm pri" data-act="copylink" data-link="${esc(S.resetLink.link)}">${_("Kopiera")}</button></div><p class="muted" style="margin-top:-6px">${_("Skicka länken direkt till personen, t.ex. via sms. Den ger tillgång till kontot.")}</p>`
     : "";
+  h += `<section class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${_("Bjud in")}</h2><button class="sm pri" data-act="invite">${_("Skapa inbjudningslänk")}</button></div>
+  <p class="muted" style="margin:8px 0 0">${_("Den som registrerar sig via länken blir godkänd direkt. Länken gäller i 7 dagar och kan användas en gång.")}</p>
+  ${S.inviteLink ? `<div class="linkbox" style="margin-top:10px"><code>${esc(S.inviteLink)}</code><button class="sm pri" data-act="copylink" data-link="${esc(S.inviteLink)}">${_("Kopiera")}</button></div><p class="muted" style="margin:0">${_("Skicka länken bara till den du vill bjuda in, t.ex. via sms.")}</p>` : ""}</section>`;
   h += `<section class="panel"><h2>${_("Att göra")}</h2>${t.total ? `<p style="margin:0">${esc(taskText(t))}. ${_("Markerade rader nedan.")}</p>` : `<p class="muted" style="margin:0">${_("Inget att göra just nu.")}</p>`}</section>`;
   h += `<section class="panel"><h2>${_("Användare ({n})", { n: u.length })}</h2><div class="scroll"><table class="stack"><thead><tr><th>${_("Namn")}</th><th>${_("E-post")}</th><th>${_("Status")}</th><th style="text-align:right">${_("Pass")}</th><th>${_("Senaste pass")}</th><th>${_("Senast inloggad")}</th><th>${_("Registrerad")}</th><th>${_("Åtgärder")}</th></tr></thead><tbody>
   ${u

@@ -16,7 +16,7 @@ export function renderAuth() {
     .map(([k, v]) => (k === getLang() ? `<b>${v}</b>` : `<a href="#" data-lang="${k}">${v}</a>`))
     .join("")}</div>`;
   if (S.authMode === "register")
-    return `<div class="authwrap"><h2>${_("Skapa konto")}</h2>${m}<form data-form="register">
+    return `<div class="authwrap"><h2>${_("Skapa konto")}</h2>${S.invite ? `<p class="flash ok">${_("Du har fått en inbjudan. Kontot blir aktivt direkt när du skapat det.")}</p>` : ""}${m}<form data-form="register">
     <div class="two"><div><label for="a-first">${_("Förnamn")}</label><input id="a-first" name="firstName" autocomplete="given-name" required></div><div><label for="a-last">${_("Efternamn")}</label><input id="a-last" name="lastName" autocomplete="family-name" required></div></div>
     <div><label for="a-email">${_("E-post")}</label><input id="a-email" name="email" type="email" autocomplete="email" required></div>
     <div><label for="a-pw">${_("Lösenord")}</label><input id="a-pw" name="password" type="password" autocomplete="new-password" data-rules required>${rulesHTML()}</div>

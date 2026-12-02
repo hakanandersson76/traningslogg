@@ -1855,3 +1855,120 @@ details.monthly > summary {
 .pl .k.deload {
   background: color-mix(in srgb, var(--blue) 15%, transparent);
 }
+
+/* ---- New users: welcome flow, starter card, tips ---- */
+.infobox {
+  background: color-mix(in srgb, var(--blue) 10%, transparent);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 8px 0;
+  font-size: 15px;
+}
+.welcome {
+  max-width: 620px;
+  margin: 0 auto;
+}
+.welcome h2 {
+  margin: 6px 0 6px;
+}
+.welcome h3 {
+  margin: 18px 0 8px;
+}
+.welhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.weldots {
+  display: flex;
+  gap: 6px;
+}
+.weldots i {
+  width: 28px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.weldots i.on {
+  background: var(--ink);
+}
+.welnav {
+  margin-top: 18px;
+}
+.seg.big button {
+  min-width: 52px;
+  min-height: 48px;
+  font-size: 17px;
+}
+.welchoice {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.welchoice button {
+  flex: 1;
+  min-width: 200px;
+  min-height: 52px;
+}
+.welcome textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 15px;
+}
+pre.welex {
+  margin: 6px 0;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.welprev {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.welprev p {
+  margin: 0 0 6px;
+}
+.starter ol.steps {
+  margin: 0;
+  padding-left: 22px;
+}
+.starter ol.steps li {
+  margin: 6px 0;
+}
+.starter ol.steps li.done {
+  color: var(--soft);
+  text-decoration: line-through;
+}
+ul.steps2 {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+ul.steps2 li {
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+}
+ul.steps2 li:first-child {
+  border-top: 0;
+}
+ul.steps2 li.done {
+  color: var(--ink);
+}
+.hstip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.panel.danger h2 {
+  color: var(--red);
+}

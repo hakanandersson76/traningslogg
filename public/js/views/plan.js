@@ -9,8 +9,6 @@ export function renderWeek() {
   const ws = addD(monday(TODAY), S.weekOff * 7);
   let h = `<section class="weekplan"><div class="row week" style="margin-bottom:8px"><button data-act="wk" data-d="-1" aria-label="${_("Förra veckan")}">‹</button><h2>${_("Vecka {n}", { n: isoWeek(ws) })}</h2><button data-act="wk" data-d="1" aria-label="${_("Nästa vecka")}">›</button>${S.weekOff ? `<button class="sm" data-act="wk" data-d="0">${_("Denna vecka")}</button>` : ""}<span class="sp"></span><span class="muted">${nice(ws)} – ${nice(addD(ws, 6))}</span></div>`;
   h += taskBar();
-  if (S.loaded && !S.sessions.length && S.me.role !== "admin")
-    h += `<div class="ed"><h2>${S.me.firstName ? _("Välkommen, {name}!", { name: esc(S.me.firstName) }) : _("Välkommen!")}</h2><p>${_("Logga ditt första pass under <b>Logga pass</b>, eller klistra in pass du skrivit i Anteckningar. Coachen börjar ge förslag när du har några pass.")}</p></div>`;
   if (S.loaded && !S.sessions.length && S.me.role === "admin")
     h += `<div class="ed"><h2>${_("Databasen är tom")}</h2><p>${_("Importera dina 88 pass från v1 (januari–november 2026). Det körs en gång och bara mot en tom databas.")}</p><button class="pri" data-act="import">${_("Importera pass")}</button></div>`;
   h += editorHTML();

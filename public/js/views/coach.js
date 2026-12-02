@@ -10,8 +10,6 @@ import { TAGS, TODAY, addD, chip, copyBtn, esc, fmt, isoWeek, nice, rirTxt, srcH
 
 export function renderCoach() {
   const week = renderWeek();
-  if (!S.sessions.length)
-    return week + `<p class="empty">${_("Inga pass än. Importera eller logga ett pass först.")}</p>`;
   const r = coachNow();
   const n = r.next,
     G = r.G,
@@ -38,7 +36,7 @@ export function renderCoach() {
       : "";
   };
   let h = `${week}<div class="row" style="margin:18px 0 12px"><span class="muted">${_("Ditt mål:")}</span><b>${_(G.label)}</b><span class="muted">· ${_("{a} reps i basövningar, {b} i isolationsövningar, {r} reps kvar", { a: `${G.comp[0]}–${G.comp[1]}`, b: `${G.iso[0]}–${G.iso[1]}`, r: G.rir })}</span><a href="#settings" class="linkbtn" style="font-size:15px">${_("Ändra")}</a></div>
-  <section class="hero"><div><span class="muted">${_("Nästa pass, {when}", { when })}</span><h2>${chip(n.tag)} ${nextName(n)}</h2>${typePicker(n)}${typeNote(n)}<p style="margin:10px 0 6px">${esc(n.why)}${n.abWhy ? " " + esc(n.abWhy) : ""}</p>
+  <section class="hero"><div><span class="muted">${_("Nästa pass, {when}", { when })}</span><h2>${chip(n.tag)} ${nextName(n)}</h2>${typePicker(n)}${typeNote(n)}<p style="margin:10px 0 6px">${esc(n.why)}${n.abWhy ? " " + esc(n.abWhy) : ""}</p>${n.starterWhy ? `<div class="infobox">${esc(n.starterWhy)}</div>` : ""}
   ${n.restWhy ? `<div class="warnbox">${esc(n.restWhy)}</div>` : ""}${srcHTML(n.src)}
   <div class="row" style="margin-top:12px"><button class="pri" data-act="cstart">${_("Starta passet")}</button><button data-act="cplan">${hasPlan ? _("Ersätt planen") : _("Lägg i planen")}</button>${copyBtn()}</div></div>
   <div><ul class="pl">${r.plan.map((p) => `<li><span>${esc(p.n)}<span class="k ${p.kind}">${p.exp ? _("Experiment") : p.focus ? _("Fokus") : p.added ? _("Tillagd") : kindTxt[p.kind] || ""}</span>${swapSel(p)}</span><b>${esc(p.target) || "–"}</b><small>${esc(p.why)}${p.last ? ` ${_("Senast {d}", { d: nice(p.last.date) })}: ${esc(p.last.s)}${rirTxt(p.last.rir)}.` : ""}</small>${srcHTML(p.src)}</li>`).join("") || `<li><span class="muted">${_("Inga tidigare {t}-pass att utgå från.", { t: tagShort(n.tag) })}</span></li>`}</ul>${r.plan.length ? `<p class="muted" style="margin:8px 0 0;font-size:14px">${_("Cirka {m} min av dina {t} min, {n} arbetsset (x3 = tre likadana set), uppvärmning ej inräknad.", { m: r.plan.minutes, t: r.minutes, n: r.plan.reduce((a, p) => a + (p.sets || 0), 0) })}${r.plan.dropped?.length ? " " + _("Fick inte plats: {list}.", { list: r.plan.dropped.map(esc).join(", ") }) : ""} <a href="#settings">${_("Ändra passlängd")}</a></p>${srcHTML(["rule"])}` : ""}</div></section>`;

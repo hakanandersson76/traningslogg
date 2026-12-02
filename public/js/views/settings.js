@@ -21,6 +21,8 @@ export function renderSettings() {
       .map(([k, v]) => `<option value="${k}" ${lp === k ? "selected" : ""}>${v}</option>`)
       .join("")}</select></div>
     <div><button class="pri">${_("Spara språk")}</button></div></form></section>
+  <section class="panel"><h2>${_("Veckans mål")}</h2><p class="muted" style="margin-top:0">${_("Hur många pass i veckan du siktar på. Används för veckomålet på Hem och för hur mycket volym coachen räknar med.")}</p>
+    <div class="seg" role="group" aria-label="${_("Pass per vecka")}">${[1, 2, 3, 4, 5, 6, 7].map((k) => `<button class="${k === (S.me.weekGoal || 2) ? "on" : ""}" data-act="weekgoal" data-n="${k}">${k}</button>`).join("")}</div></section>
   <section class="panel"><h2>${_("Passlängd")}</h2><p class="muted" style="margin-top:0">${_("Hur lång tid ett vanligt pass får ta, uppvärmning inte medräknad. Coachen anpassar antal set och övningar efter det.")}</p>
     <form data-form="sessionlen" class="row" style="align-items:flex-end"><div style="max-width:160px"><label for="s-min">${_("Minuter")}</label><input id="s-min" name="minutes" type="number" inputmode="numeric" min="15" max="180" step="5" value="${minNow()}" required></div>
     <div><button class="pri">${_("Spara passlängd")}</button></div></form></section>
@@ -68,7 +70,9 @@ export function renderSettings() {
     <div><label for="s-new">${_("Nytt lösenord")}</label><input id="s-new" name="password" type="password" autocomplete="new-password" data-rules required>${rulesHTML()}</div>
     <div><label for="s-new2">${_("Upprepa nytt lösenord")}</label><input id="s-new2" name="password2" type="password" autocomplete="new-password" required></div>
     <div><button class="pri">${_("Byt lösenord")}</button></div></form></section>
-  <section class="panel"><h2>${_("Inloggning")}</h2><div class="row"><button data-act="logout">${_("Logga ut")}</button><button data-act="logoutall">${_("Logga ut på alla enheter")}</button></div></section>`;
+  <section class="panel"><h2>${_("Inloggning")}</h2><div class="row"><button data-act="logout">${_("Logga ut")}</button><button data-act="logoutall">${_("Logga ut på alla enheter")}</button></div></section>
+  <section class="panel danger"><h2>${_("Radera mitt konto")}</h2><p class="muted" style="margin-top:0">${_("Tar bort ditt konto och alla dina pass, planer och coachens anteckningar. Det går inte att ångra. Vill du spara något, kopiera först dina pass som text under Historik.")}</p>
+    <form data-form="delacct" class="row" style="align-items:flex-end"><div style="flex:1;min-width:200px"><label for="d-pw">${_("Ditt lösenord")}</label><input id="d-pw" name="password" type="password" autocomplete="current-password" required></div><button class="dan">${S.armed === "delacct" ? _("Tryck igen för att radera allt") : _("Radera kontot")}</button></form></section>`;
 }
 // Language: the user's saved choice, else a choice made on this device before login,
 // else the iPhone/browser language (Swedish or English), else English.

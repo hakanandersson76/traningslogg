@@ -14,7 +14,7 @@ export function insightFacts(data, user, today, prev = null) {
   // The muscle overrides are module state; set them right before the (synchronous) analysis.
   setMuscleOverrides(data.muscles || {});
   const goal = user.goal || "muscle";
-  const r = coachReport(data.sessions, today, goal, user.session_min || 40, { split: user.split || "auto" });
+  const r = coachReport(data.sessions, today, goal, user.session_min || 40, { split: user.split || "auto", weekGoal: user.week_goal || 2 });
   const wr = weeklyReview(data.sessions, today, goal);
   const lifts = strengthTrends(data.sessions, today);
   const con = consistency(data.sessions, today, user.session_min || 40);
@@ -67,7 +67,7 @@ export function sessionFacts(data, user, sessionId, focus = []) {
   const goal = user.goal || "muscle";
   const rules = sessionFeedback(data.sessions, sessionId, goal);
   const s = data.sessions.find((x) => x.id === sessionId);
-  const hs = rules ? homeStats(data.sessions.filter((x) => x.date <= s.date), s.date) : null;
+  const hs = rules ? homeStats(data.sessions.filter((x) => x.date <= s.date), s.date, user.week_goal || 2) : null;
   setMuscleOverrides({});
   if (!rules) return { rules: null, facts: null };
   const G = GOALS[goal] || GOALS.muscle;

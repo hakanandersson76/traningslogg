@@ -13,6 +13,7 @@ import { saveMuscles } from "./views/coach.js";
 import { applyPaste, edToText, rerow, syncEd, textToEd } from "./views/editor.js";
 import { requestFeedback } from "./views/feedback.js";
 import { GYM_ACTIONS, clearDraft } from "./views/gym.js";
+import { WELCOME_ACTIONS } from "./views/welcome.js";
 import { loadInsight } from "./views/insight.js";
 import { chooseLang, rememberLang } from "./views/settings.js";
 
@@ -47,8 +48,13 @@ document.addEventListener("submit", async (ev) => {
       }
       const r = await api("auth/register", {
         method: "POST",
-        body: JSON.stringify({ ...v, lang: getLang() }),
+        body: JSON.stringify({ ...v, lang: getLang(), ...(S.invite ? { invite: S.invite } : {}) }),
       });
+      if (r.active) {
+        S.invite = "";
+        await afterLogin(r.user);
+        return;
+      }
       S.authMode = "login";
       setA("ok", r.message);
       return;
@@ -117,6 +123,23 @@ document.addEventListener("submit", async (ev) => {
         }),
       };
       render();
+      return;
+    }
+    if (k === "delacct") {
+      if (S.armed !== "delacct") {
+        S.armed = "delacct";
+        const pw = v.password;
+        render();
+        const el = $("d-pw");
+        if (el) el.value = pw;
+        return;
+      }
+      S.armed = null;
+      await api("account/delete", { method: "POST", body: JSON.stringify({ password: v.password }) });
+      try {
+        localStorage.clear();
+      } catch (e) {}
+      location.replace("/");
       return;
     }
     if (k === "split") {
@@ -269,6 +292,16 @@ document.addEventListener("click", async (ev) => {
     }
     return;
   }
+  if (act === "invite") {
+    try {
+      const r = await api("admin/invites", { method: "POST", body: "{}" });
+      S.inviteLink = r.link;
+    } catch (e) {
+      S.flash = { k: "err", t: e.message || "Något gick fel." };
+    }
+    render();
+    return;
+  }
   if (act === "copylink") {
     try {
       await navigator.clipboard.writeText(b.dataset.link);
@@ -300,6 +333,10 @@ document.addEventListener("click", async (ev) => {
   if (a !== "del" && a !== "admin" && a !== "gquit") S.armed = null;
   if (GYM_ACTIONS[a]) {
     await GYM_ACTIONS[a](b, { render, canon });
+    return;
+  }
+  if (WELCOME_ACTIONS[a]) {
+    await WELCOME_ACTIONS[a](b, { render });
     return;
   }
   if (a === "import") {
@@ -465,6 +502,13 @@ document.addEventListener("click", async (ev) => {
   }
   if (a === "insnew") {
     if (confirm(_("Skapa en ny insikt nu? Nästa automatiska kommer då om en vecka."))) loadInsight(true);
+    return;
+  }
+  if (a === "weekgoal") {
+    const r = await api("account/week-goal", { method: "PUT", body: JSON.stringify({ n: +b.dataset.n }) });
+    S.me = r.user;
+    S.flash = { k: "ok", t: _("Veckans mål är sparat: {n} pass.", { n: S.me.weekGoal }) };
+    render();
     return;
   }
   if (a === "insexp") {

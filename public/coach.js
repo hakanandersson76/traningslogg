@@ -557,14 +557,15 @@ export function fitToTime(items, minutes, extra = 3) {
 // spread over the 8 big muscles, where each set counts ~1,3 (primary + half for
 // assisting muscles). Capped at the goal's lower band. A rule of thumb.
 export const SET_MIN = 2.4;
-export function volumeTarget(sessions, today, goal = "muscle", minutes = 40) {
+export function volumeTarget(sessions, today, goal = "muscle", minutes = 40, weekGoal = 2) {
   const G = goalOf(goal);
   const n8 =
     sessions.filter((s) => {
       const d = daysBetween(s.date, today);
       return d >= 0 && d < 56;
     }).length / 8;
-  const freq = Math.max(2, Math.round(n8 * 2) / 2);
+  // Workouts per week: the user's weekly goal (at least 1), or what they actually do if more.
+  const freq = Math.max(Math.max(1, weekGoal || 2), Math.round(n8 * 2) / 2);
   const perSession = Math.max(1, Math.floor((minutes || 40) / SET_MIN));
   const budget = freq * perSession;
   const target = Math.max(Math.min(3, G.band[0]), Math.min(G.band[0], Math.round((budget * 1.3) / MAIN.length)));
@@ -774,7 +775,7 @@ export function proposeSession(sessions, tag, date, goal = "muscle", minutes = 0
   // Fill gaps: main muscles of this session type with too little weekly volume
   // that no proposed exercise trains as a primary muscle.
   const vol = new Map(weeklyVolume(sessions, date, 4).muscles.map((v) => [v.g, v.perWeek]));
-  const vt = volumeTarget(sessions, date, goal, minutes || 40);
+  const vt = volumeTarget(sessions, date, goal, minutes || 40, opts.weekGoal);
   const covered = new Set(items.flatMap((x) => musclesOf(x.n).p));
   let added = 0;
   // Focus muscles the user switched on from the weekly AI insight come first, when
@@ -962,6 +963,16 @@ export function coachReport(sessions, today, goal = "muscle", minutes = 0, opts 
         }
       : { ...auto, suggested: auto.tag };
   next.mode = mode;
+  // The first workouts: no history to build on, so the job is to find starting weights.
+  if (sessions.filter((s) => s.date <= today).length < 3)
+    next.starterWhy = tx(
+      "De första passen handlar om att hitta startvikter: välj en vikt du klarar med 2–3 reps kvar, hellre för lätt än för tungt. Skriv upp vad du gjorde, så tar coachen över ökningen efter några pass.",
+    );
+  // The first workouts: no history to build on, so the job is to find starting weights.
+  if (sessions.filter((s) => s.date <= today).length < 3)
+    next.starterWhy = tx(
+      "De första passen handlar om att hitta startvikter: välj en vikt du klarar med 2–3 reps kvar, hellre för lätt än för tungt. Skriv upp vad du gjorde, så tar coachen över ökningen efter några pass.",
+    );
   if (mode === "ab" && next.tag === "HK") {
     next.variant = opts.variant === "A" || opts.variant === "B" ? opts.variant : abVariant(sessions, next.date, hist);
     const o = next.variant === "A" ? "B" : "A";
@@ -1024,7 +1035,7 @@ export function coachReport(sessions, today, goal = "muscle", minutes = 0, opts 
       src: ["schoenfeld2016", "schoenfeld2019", "pelland2024"],
     });
   // Personal target from the user's own time, and the trend against the 4 weeks before.
-  const vt = volumeTarget(sessions, today, goal, minutes || 40);
+  const vt = volumeTarget(sessions, today, goal, minutes || 40, opts.weekGoal);
   const prevVol = new Map(weeklyVolume(sessions, addDay(today, -28), 4).muscles.map((v) => [v.g, v.perWeek]));
   for (const v of volume.muscles) {
     v.prev = prevVol.get(v.g) ?? 0;

@@ -6,13 +6,13 @@ import { draftSets, loadDraft } from "./gym.js";
 import { TODAY, addD, chip, copyBtn, esc, fmt, isoWeek, nice, pd, srcHTML } from "../util.js";
 import { fbCard } from "./feedback.js";
 import { insightTeaser, loadInsight } from "./insight.js";
+import { renderWelcome, showWelcome } from "./welcome.js";
 
 // ---- Home: motivation based on behavioural science (see public/home.js) ----
 export function renderHome() {
   if (S.aiOn && !S.ins.state) setTimeout(() => loadInsight(), 0);
-  if (!S.sessions.length)
-    return `<section class="panel"><h2>${_("Välkommen, {name}!", { name: esc(S.me.firstName || "") })}</h2><p>${_("Logga ditt första pass, eller klistra in pass du skrivit i Anteckningar. Sedan fylls den här sidan med din utveckling.")}</p><a class="btnlink pri" href="#log">${_("Logga pass")}</a></section>`;
-  const s = homeStats(S.sessions, TODAY),
+  if (showWelcome()) return renderWelcome();
+  const s = homeStats(S.sessions, TODAY, S.me.weekGoal || 2),
     r = coachNow(),
     n = r.next,
     w = s.week;
@@ -53,6 +53,8 @@ export function renderHome() {
   const mxw = Math.max(w.target + 1, ...s.weeks.map((x) => x.n));
   const dr = loadDraft();
   let h =
+    homeScreenTip() +
+    starterCard() +
     fbCard() +
     (dr
       ? `<div class="flash ok gymresume"><span>${_("Pågående pass ({d}): {n} set loggade.", { d: nice(dr.date), n: draftSets(dr) })}</span><a class="btn sm pri" href="#gym">${_("Fortsätt")}</a></div>`
@@ -86,4 +88,38 @@ export function renderHome() {
   ${s.month.n ? `<p class="muted" style="margin:0 0 14px">${_("{n} pass och {kg} lyft hittills i {m}.", { n: s.month.n, kg: kg(s.month.kg), m: months()[pd(TODAY).getUTCMonth()] })}${s.month.n > s.month.prevSoFar ? " " + _("Fler pass än förra månaden vid samma tid.") : ""}</p>` : ""}`;
   h += `<details class="why"><summary>${_("Varför sidan ser ut så här")}</summary><p class="muted" style="margin:6px 0">${_("Sidan bygger på beteendeforskning: veckomål som syns, en svit räknad i veckor så att en missad dag inte förstör något, nystarter vid ny vecka och månad, en konkret plan för nästa pass och synliga framsteg.")}</p>${srcHTML(Object.keys(HOME_SOURCES))}</details>`;
   return h;
+}
+
+// ---- for new users: how to get going (until the third workout) ----
+function starterCard() {
+  const n = S.sessions.length;
+  if (n >= 3) return "";
+  return `<section class="panel starter"><h2 style="margin-top:0">${n ? _("Bra start!") : _("Kom igång")}</h2>
+  <ol class="steps">
+    <li class="${n ? "done" : ""}">${_("Tryck <b>Starta passet</b> nedan. Coachen har satt ihop ett helkroppspass åt dig.")}</li>
+    <li class="${n ? "done" : ""}">${_("Hitta en vikt i varje övning som du klarar med 2–3 reps kvar, och tryck <b>Klart set</b> efter varje set.")}</li>
+    <li class="${n >= 3 ? "done" : ""}">${_n(Math.max(0, 3 - n), "Efter {n} pass till tar coachen över: den föreslår vikter och reps och följer din utveckling.", "Efter {n} pass till tar coachen över: den föreslår vikter och reps och följer din utveckling.")}</li>
+  </ol>
+  ${n ? "" : `<p style="margin:10px 0 0">${_("Har du gamla träningsanteckningar?")} <button class="linkbtn" data-act="wopen">${_("Klistra in dem")}</button></p>`}</section>`;
+}
+// ---- add to home screen: shown once in the browser (not in the installed app) ----
+function homeScreenTip() {
+  let seen = false;
+  try {
+    seen = localStorage.getItem("hstip") === "1";
+  } catch (e) {}
+  const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  const ios =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(navigator.userAgent);
+  if (seen || standalone || !(ios || android)) return "";
+  return `<div class="flash ok hstip"><span>${
+    ios
+      ? _(
+          "Tips: lägg appen på hemskärmen så öppnas den som en vanlig app. Tryck på <b>Dela</b> (rutan med pilen) och välj <b>Lägg till på hemskärmen</b>.",
+        )
+      : _(
+          "Tips: lägg appen på startskärmen så öppnas den som en vanlig app. Tryck på menyn <b>⋮</b> och välj <b>Lägg till på startskärmen</b>.",
+        )
+  }</span><button class="sm" data-act="hstip" aria-label="${_("Stäng")}">✕</button></div>`;
 }

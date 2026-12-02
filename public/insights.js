@@ -132,7 +132,7 @@ export function strengthTrends(sessions, today, max = 6) {
 }
 
 // ---- volume heatmap: hard sets per muscle and week, against the personal target ----
-export function volumeHeatmap(sessions, today, goal = "muscle", minutes = 40, weeks = 8) {
+export function volumeHeatmap(sessions, today, goal = "muscle", minutes = 40, weeks = 8, weekGoal = 2) {
   const mon = mondayOf(today);
   const cols = [];
   for (let i = weeks - 1; i >= 0; i--) {
@@ -145,7 +145,7 @@ export function volumeHeatmap(sessions, today, goal = "muscle", minutes = 40, we
     );
     cols.push({ start, partial: i === 0, vol: Object.fromEntries(v.muscles.map((m) => [m.g, r1(m.perWeek)])) });
   }
-  const target = volumeTarget(sessions, today, goal, minutes).target;
+  const target = volumeTarget(sessions, today, goal, minutes, weekGoal).target;
   return { target, muscles: MAIN, weeks: cols };
 }
 

@@ -161,6 +161,15 @@ const V12 = [
   `INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '12')`,
 ];
 
+// Version 13: weekly workout goal per user, and whether the welcome flow is done
+// (users who already have workouts count as done).
+const V13 = [
+  `ALTER TABLE users ADD COLUMN week_goal INTEGER NOT NULL DEFAULT 2`,
+  `ALTER TABLE users ADD COLUMN onboarded INTEGER NOT NULL DEFAULT 0`,
+  `UPDATE users SET onboarded = 1 WHERE id IN (SELECT DISTINCT user_id FROM sessions WHERE user_id IS NOT NULL)`,
+  `INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '13')`,
+];
+
 export function ensureSchema(db) {
   ready ??= migrate(db).catch((e) => {
     ready = null;
@@ -185,6 +194,7 @@ async function migrate(db) {
   if (v < 10) await db.batch(V10.map((s) => db.prepare(s)));
   if (v < 11) await db.batch(V11.map((s) => db.prepare(s)));
   if (v < 12) await db.batch(V12.map((s) => db.prepare(s)));
+  if (v < 13) await db.batch(V13.map((s) => db.prepare(s)));
 }
 
 // Create the admin account on first start (from the ADMIN_EMAIL and

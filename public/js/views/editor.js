@@ -121,7 +121,10 @@ export function renderLog() {
       note: "",
       ex: fromTag("ÖK", TODAY).map((e) => ({ n: e.n, s: "", goal: e.s })),
     };
-  return editorHTML() + `<p class="muted">${_("Tips: planerade pass startas från fliken Plan med målen ifyllda.")}</p>`;
+  return (
+    editorHTML() +
+    `<p class="muted">${_("Tips: planerade pass startas från veckan under Coach, med målen ifyllda.")}</p>`
+  );
 }
 export function syncEd() {
   if (!S.ed) return;

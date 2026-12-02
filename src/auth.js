@@ -60,7 +60,7 @@ export const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) && e.le
 export const cleanName = (s) => String(s || "").replace(/\s+/g, " ").trim().slice(0, 60);
 
 export function userOut(u) {
-  return { id: u.id, email: u.email, firstName: u.first_name, lastName: u.last_name, role: u.role, status: u.status, goal: u.goal || "muscle", lang: u.lang || "", sessionMin: u.session_min || 40, split: u.split || "auto" };
+  return { id: u.id, email: u.email, firstName: u.first_name, lastName: u.last_name, role: u.role, status: u.status, goal: u.goal || "muscle", lang: u.lang || "", sessionMin: u.session_min || 40, split: u.split || "auto", weekGoal: u.week_goal || 2, onboarded: !!u.onboarded };
 }
 
 // ---- login sessions ----
@@ -133,7 +133,16 @@ export async function login(db, email, password) {
 }
 
 // ---- one-time tokens (password reset links created by an admin) ----
-const TOKEN_HOURS = { reset: 24 };
+const TOKEN_HOURS = { reset: 24, invite: 24 * 7 };
+// An invite link from an admin: several can be open at once; each works once.
+export async function createInvite(db, adminId) {
+  const token = randomToken();
+  await db
+    .prepare(`INSERT INTO tokens (token_hash, user_id, kind, payload, expires_at) VALUES (?1, ?2, 'invite', NULL, datetime('now', ?3))`)
+    .bind(await sha256(token), adminId, `+${TOKEN_HOURS.invite} hours`)
+    .run();
+  return token;
+}
 export async function createToken(db, userId, kind, payload = null) {
   const token = randomToken();
   await db.batch([

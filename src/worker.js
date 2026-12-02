@@ -5,7 +5,7 @@ import { parseSets } from "../public/parse.js";
 import seed from "../data/sessions.json" with { type: "json" };
 import {
   hashPassword, verifyPassword, passwordProblem, normEmail, validEmail, cleanName, userOut, sha256,
-  createSession, currentUser, endSession, sessionCookie, clearCookie, login, createToken, useToken, currentTokenHash,
+  createSession, currentUser, endSession, sessionCookie, clearCookie, login, createToken, createInvite, useToken, currentTokenHash,
 } from "./auth.js";
 
 const TAGS = new Set(["ÖK", "NK", "HK", ""]);
@@ -143,10 +143,19 @@ async function handleAuth(request, env, url, db, action) {
     const done = { ok: true, message: "Tack! Ditt konto är registrerat och väntar på att en administratör godkänner det. Du kan logga in när det är godkänt." };
     const existing = await db.prepare("SELECT id FROM users WHERE email = ?1").bind(email).first();
     if (existing) return json(done);
+    // With an invite link from an admin the account is active at once and logged in.
+    const invite = b.invite ? await useToken(db, String(b.invite), "invite") : null;
+    if (b.invite && !invite) return bad("Inbjudningslänken är ogiltig, redan använd eller för gammal. Be om en ny, eller registrera dig utan den.");
+    const id = crypto.randomUUID();
     await db
-      .prepare(`INSERT INTO users (id, email, first_name, last_name, pw_hash, status, lang) VALUES (?1, ?2, ?3, ?4, ?5, 'pending', ?6)`)
-      .bind(crypto.randomUUID(), email, firstName, lastName, await hashPassword(b.password), LANGS.has(b.lang) ? b.lang : "")
+      .prepare(`INSERT INTO users (id, email, first_name, last_name, pw_hash, status, lang) VALUES (?1, ?2, ?3, ?4, ?5, ?7, ?6)`)
+      .bind(id, email, firstName, lastName, await hashPassword(b.password), LANGS.has(b.lang) ? b.lang : "", invite ? "active" : "pending")
       .run();
+    if (invite) {
+      const u = await db.prepare("SELECT * FROM users WHERE id = ?1").bind(id).first();
+      const token = await createSession(db, id, request);
+      return json({ ok: true, active: true, user: await meOut(db, u) }, 200, { "set-cookie": sessionCookie(token) });
+    }
     return json(done);
   }
 
@@ -214,6 +223,40 @@ async function handleAccount(request, env, url, db, user, action) {
     await db.prepare("UPDATE users SET session_min = ?2 WHERE id = ?1").bind(user.id, m).run();
     return json({ ok: true, user: await meOut(db, { ...user, session_min: m }) });
   }
+  if (action === "week-goal" && request.method === "PUT") {
+    const b = (await readBody(request)) || {};
+    const n = Number(b.n);
+    if (!Number.isInteger(n) || n < 1 || n > 7) return bad("Välj mellan 1 och 7 pass i veckan.");
+    await db.prepare("UPDATE users SET week_goal = ?2 WHERE id = ?1").bind(user.id, n).run();
+    return json({ ok: true, user: await meOut(db, { ...user, week_goal: n }) });
+  }
+  if (action === "onboarded" && request.method === "POST") {
+    await db.prepare("UPDATE users SET onboarded = 1 WHERE id = ?1").bind(user.id).run();
+    return json({ ok: true, user: await meOut(db, { ...user, onboarded: 1 }) });
+  }
+  // Delete one's own account and all its training data. Needs the password.
+  if (action === "delete" && request.method === "POST") {
+    const b = (await readBody(request)) || {};
+    const row = await db.prepare("SELECT pw_hash FROM users WHERE id = ?1").bind(user.id).first();
+    if (!row || !(await verifyPassword(String(b.password || ""), row.pw_hash))) return bad("Fel lösenord.", 403);
+    if (user.role === "admin") {
+      const n = await db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND status = 'active' AND id != ?1").bind(user.id).first();
+      if (!n.n) return bad("Du är enda administratören. Gör någon annan till administratör först.");
+    }
+    const ids = (await db.prepare("SELECT id FROM sessions WHERE user_id = ?1").bind(user.id).all()).results.map((r) => r.id);
+    const stmts = [];
+    for (const sid of ids) {
+      stmts.push(db.prepare("DELETE FROM sets WHERE session_id = ?1").bind(sid));
+      stmts.push(db.prepare("DELETE FROM exercises WHERE session_id = ?1").bind(sid));
+    }
+    for (const t of ["sessions", "plans", "plan_exercises", "exercise_muscles", "ai_insights", "ai_monthly", "session_feedback", "runs", "auth_sessions", "tokens"])
+      stmts.push(db.prepare(`DELETE FROM ${t} WHERE user_id = ?1`).bind(user.id));
+    // The AI cost log keeps its rows (no training content) so the monthly caps stay right.
+    stmts.push(db.prepare("UPDATE ai_usage SET user_id = 'deleted' WHERE user_id = ?1").bind(user.id));
+    stmts.push(db.prepare("DELETE FROM users WHERE id = ?1").bind(user.id));
+    for (let i = 0; i < stmts.length; i += 40) await db.batch(stmts.slice(i, i + 40));
+    return json({ ok: true }, 200, { "set-cookie": clearCookie() });
+  }
   if (action === "split" && request.method === "PUT") {
     const b = (await readBody(request)) || {};
     if (!["auto", "ab", "ul"].includes(b.split)) return bad("Välj automatiskt, helkropp A/B eller över-/underkropp.");
@@ -269,6 +312,10 @@ async function handleAdmin(request, env, url, db, user, parts) {
   if (user.role !== "admin") return bad("Endast för administratörer.", 403);
   const [what, id, sub] = parts;
   if (what === "tasks" && request.method === "GET") return json(await adminTasks(db));
+  if (what === "invites" && request.method === "POST") {
+    const t = await createInvite(db, user.id);
+    return json({ ok: true, link: `${url.origin}/?invite=${t}`, days: 7 });
+  }
   if (what === "ai" && request.method === "GET") return json(await usageReport(db, env));
   if (what === "users" && !id && request.method === "GET") {
     const r = await db.prepare(
