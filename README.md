@@ -81,7 +81,6 @@ Home answers "am I on track this week?"; Insikter answers "am I getting stronger
   - The coach's 4-week analysis (frequency, volume vs target and band, workouts per week, progress/stalled/dropped/records/forgotten) moved here from the Coach tab.
 - **AI** (all within the caps; numbers stay rule-based):
   - *Weekly review* (the weekly insight, now on Insikter; Home shows title, summary and experiment) gets the review numbers, key lift trends and consistency, and suggests **one experiment** for the week: `extra_set` (muscle), `add_exercise` (muscle) or `deload` (exercise, ~90 % weight, same reps). `cleanExperiment` keeps only what the coach can apply. "Prova i en vecka" sets `exp_on`/`exp_from` (schema v12); `applyExperiment` in coach.js adds it to the suggestion (marked "Experiment") until the next review, which gets `previous_experiment` with `experimentCheck` (before/after sets per week or e1RM, hit rate) and says how it went.
-  - *Fråga coachen:* `POST /api/ai/ask` answers a free question from the same facts plus the last 3 questions (kept in the page only). Max 20 a day.
   - *Monthly summary:* `GET /api/ai/monthly` makes one summary of the previous month the first time Insikter opens after it (stored in `ai_monthly`), from `monthStats` and that month's weekly reviews.
 
 ## Full body A/B (2026-11-29)

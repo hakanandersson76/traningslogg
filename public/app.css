@@ -1847,20 +1847,6 @@ table.heat td {
   margin-top: 10px;
   font-size: 15px;
 }
-.ask .qa {
-  margin: 0 0 12px;
-}
-.ask .q {
-  margin: 0 0 4px;
-  font-weight: 600;
-}
-.ask .a {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-}
 details.monthly > summary {
   cursor: pointer;
   list-style: revert;

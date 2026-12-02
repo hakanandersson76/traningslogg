@@ -13,7 +13,7 @@ import { saveMuscles } from "./views/coach.js";
 import { applyPaste, edToText, rerow, syncEd, textToEd } from "./views/editor.js";
 import { requestFeedback } from "./views/feedback.js";
 import { GYM_ACTIONS, clearDraft } from "./views/gym.js";
-import { ask, loadInsight } from "./views/insight.js";
+import { loadInsight } from "./views/insight.js";
 import { chooseLang, rememberLang } from "./views/settings.js";
 
 document.addEventListener("submit", async (ev) => {
@@ -117,10 +117,6 @@ document.addEventListener("submit", async (ev) => {
         }),
       };
       render();
-      return;
-    }
-    if (k === "ask") {
-      ask(v.q);
       return;
     }
     if (k === "split") {

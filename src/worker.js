@@ -32,7 +32,7 @@ const normTag = (t) => {
 const cleanRir = (r) => (r === null || r === undefined || r === "" || !Number.isFinite(+r) ? null : Math.max(0, Math.min(5, Math.round(+r))));
 const GOALS = new Set(["strength", "muscle", "health"]);
 // UI languages (must match LANGS in public/i18n.js). "" = follow the device.
-import { aiEnabled, suggestMuscles, usageReport, spent, aiConfig, latestInsight, insightDue, generateInsight, sessionComment, askCoach, latestMonthly, generateMonthly } from "./ai.js";
+import { aiEnabled, suggestMuscles, usageReport, spent, aiConfig, latestInsight, insightDue, generateInsight, sessionComment, latestMonthly, generateMonthly } from "./ai.js";
 import { insightFacts, monthFacts, sessionFacts } from "./facts.js";
 const stockholmToday = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
 const LANGS = new Set(["sv", "en"]);
@@ -376,28 +376,6 @@ async function handleApi(request, env, url) {
       return out({ created: true });
     } catch (e) {
       if (e && e.status) { if (e.detail) console.log("AI error:", e.detail); return manual ? bad(e.message, e.status) : out({ error: e.message }); }
-      throw e;
-    }
-  }
-
-  // "Fråga coachen": a free question about one's own training, answered from the
-  // same facts as the weekly review. Counts against the caps; max 20 a day.
-  if (resource === "ai" && key === "ask" && method === "POST") {
-    if (!aiEnabled(env)) return bad("AI är inte aktiverat.", 503);
-    const b = (await readBody(request)) || {};
-    const q = String(b.q || "").trim().slice(0, 500);
-    if (q.length < 3) return bad("Skriv en fråga.");
-    const lang = b.lang === "en" ? "en" : "sv";
-    const data = await getData(db, user.id);
-    const today = stockholmToday();
-    if (!data.sessions.length) return bad("Logga några pass först, så har coachen något att svara utifrån.");
-    try {
-      const prior = Array.isArray(b.prior) ? b.prior.filter((x) => x && x.q && x.a) : [];
-      const answer = await askCoach(db, env, user.id, insightFacts(data, user, today), q, lang, prior);
-      const sp = await spent(db, user.id), c = aiConfig(env);
-      return json({ answer, spent: { user: sp.user, cap: c.userCap } });
-    } catch (e) {
-      if (e && e.status) { if (e.detail) console.log("AI error:", e.detail); return bad(e.message, e.status); }
       throw e;
     }
   }

@@ -233,7 +233,7 @@ await anna("/api/sessions/2026-11-25-r", { method: "DELETE" });
   globalThis.fetch = realFetch;
   delete env.ANTHROPIC_API_KEY;
 }
-// Insikter: weekly review with an experiment, "Fråga coachen", monthly summary
+// Insikter: weekly review with an experiment, monthly summary
 {
   const realFetch = globalThis.fetch;
   let calls = 0, last = null;
@@ -241,7 +241,6 @@ await anna("/api/sessions/2026-11-25-r", { method: "DELETE" });
   globalThis.fetch = async (url, opt) => {
     if (!String(url).startsWith("https://api.anthropic.com/")) return realFetch(url, opt);
     calls++; last = JSON.parse(opt.body);
-    if (/Answer their question/.test(last.system)) return reply("Bänkpressen står still för att du har bytt vikt ofta. Kör samma vikt två pass i rad.", 3000, 120);
     if (/monthly summary/.test(last.system)) return reply(JSON.stringify({ title: "Stark månad", summary: "Fler pass än förra månaden.", highlights: ["a", "b", "c", "d"], next_month: ["x", "y", "z"] }));
     return reply(JSON.stringify({ title: "Vecka", summary: "Bra.", good: [], watch: [], advice: [], focus: [], focus_why: "", experiment: { kind: "deload", exercise: "bänkpress", text: "Kör bänkpressen lättare en vecka.", why: "Den står still." }, last_experiment: "" }));
   };
@@ -269,13 +268,6 @@ await anna("/api/sessions/2026-11-25-r", { method: "DELETE" });
   assert(r.body.created && f2.previous_experiment && f2.previous_experiment.switched_on === true && f2.previous_experiment.result.exercise === "Bänkpress", "experiment: the next review gets how it went (before/after)");
   const { cleanExperiment } = await import("../src/ai.js");
   assert(cleanExperiment({ kind: "extra_set", muscle: "rygg", text: "Ett set till." }).muscle === "rygg" && cleanExperiment({ kind: "extra_set", muscle: "vingar", text: "x" }) === null && cleanExperiment({ kind: "deload", exercise: "Okänd", text: "x" }, ["Bänkpress"]) === null && cleanExperiment({ kind: "none" }) === null, "experiment: only kinds, muscles and exercises the coach can apply");
-  const n0 = calls;
-  r = await post(jo, "/api/ai/ask", { q: "Varför står bänkpressen still?", lang: "sv", prior: [{ q: "Hur går det?", a: "Bra." }] });
-  assert(r.status === 200 && /samma vikt/.test(r.body.answer) && calls === n0 + 1 && /Question: Varför står/.test(last.messages[0].content) && /Earlier question: Hur går det/.test(last.messages[0].content), "ask: answered from the training data, with the last questions as context");
-  assert((await post(jo, "/api/ai/ask", { q: "" })).status === 400, "ask: empty question refused");
-  env.DB.db.prepare("INSERT INTO ai_usage (user_id, at, feature, model, in_tok, out_tok, cost_sek) SELECT ?1, datetime('now'), 'ask', 'm', 0, 0, 0 FROM (SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12 UNION ALL SELECT 13 UNION ALL SELECT 14 UNION ALL SELECT 15 UNION ALL SELECT 16 UNION ALL SELECT 17 UNION ALL SELECT 18 UNION ALL SELECT 19)").run(joId);
-  r = await post(jo, "/api/ai/ask", { q: "En fråga till?" });
-  assert(r.status === 429, "ask: at most 20 questions a day");
   r = await jo("/api/ai/monthly?lang=sv");
   assert(r.body.created && r.body.month === lastMonth.slice(0, 7) && r.body.monthly.highlights.length === 3 && r.body.monthly.nextMonth.length === 2 && r.body.monthly.stats.workouts === 1, "monthly: last month's summary made once there was training");
   const n1 = calls;
@@ -689,10 +681,6 @@ if (serveAt > 0) {
         const body = en ? { title: "Steady upper body, legs lagging", summary: "You trained once a week lately, down from 2.5. Upper body is moving: Bänkpress (incline) is up, but legs got only one session in four weeks.", good: ["New record in Kabelrodd", "Consistent bench progress"], watch: ["Legs trained once in 4 weeks", "10 exercises have stalled"], advice: ["Book a leg day early this week", "Log reps in reserve so the coach can progress faster"], focus: ["framlår", "säte"], focus_why: "Quads and glutes get the fewest hard sets.", experiment: { kind: "extra_set", muscle: "framlår", text: "One extra set for your quad exercises this week.", why: "Quads are furthest below your target." }, last_experiment: "" }
           : { title: "Stabil överkropp, benen halkar efter", summary: "Du har tränat en gång i veckan senaste tiden, mot 2,5 innan. Överkroppen går framåt men benen har bara fått ett pass på fyra veckor.", good: ["Nytt rekord i Kabelrodd", "Jämn utveckling i bänkpress"], watch: ["Benen tränade en gång på 4 veckor", "10 övningar står still"], advice: ["Lägg ett benpass tidigt i veckan", "Logga reps kvar så kan coachen öka snabbare"], focus: ["framlår", "säte"], focus_why: "Framsida lår och säte får minst tunga set.", experiment: { kind: "extra_set", muscle: "framlår", text: "Ett extra set i dina övningar för framsida lår den här veckan.", why: "Framsida lår ligger längst under ditt mål." }, last_experiment: "" };
         return new Response(JSON.stringify({ content: [{ type: "text", text: JSON.stringify(body) }], usage: { input_tokens: 3500, output_tokens: 450 } }), { status: 200 });
-      }
-      if (/Answer their question/.test(b.system)) {
-        const en = /English/.test(b.system);
-        return new Response(JSON.stringify({ content: [{ type: "text", text: en ? "Your incline bench went from 18 to 27 kg estimated 1RM in 12 weeks, so it is moving. The last two sessions changed weight each time; repeat 7@22.5 twice before adding a rep." : "Din bänkpress (incline) har gått från 18 till 27 kg beräknat 1RM på tolv veckor, så den rör sig. De två senaste passen bytte du vikt varje gång – kör 7@22,5 två pass i rad innan du lägger på en rep." }], usage: { input_tokens: 3800, output_tokens: 120 } }), { status: 200 });
       }
       if (/monthly summary/.test(b.system)) {
         const body = { title: "Jämn månad med starkare press", summary: "Tio pass i oktober mot sju i september, och nästan 30 ton totalt. Pressövningarna drog ifrån: bänkpress (incline) och bröstpress ökade tydligt. Benen fick färre set än överkroppen.", highlights: ["Tio pass – fler än i september", "Bänkpress (incline) +12 % per månad", "Jämn rytm, inga långa uppehåll"], next_month: ["Ge benen två pass i veckan med helkropp A/B", "Logga reps kvar så coachen kan öka snabbare"], stats: null };

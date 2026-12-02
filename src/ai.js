@@ -219,26 +219,6 @@ Answer with JSON only: {"headline": "<max 7 words>", "comment": "<2–4 sentence
   return out;
 }
 
-// ---- "Fråga coachen": a free question about one's own training ----
-export const ASK_PER_DAY = 20;
-export async function askCoach(db, env, userId, facts, question, lang, prior = []) {
-  const n = await db
-    .prepare("SELECT COUNT(*) AS n FROM ai_usage WHERE user_id = ?1 AND feature = 'ask' AND at >= datetime('now', '-1 day')")
-    .bind(userId).first();
-  if ((n?.n || 0) >= ASK_PER_DAY) throw { status: 429, message: "Du har ställt många frågor idag. Försök igen i morgon." };
-  const language = lang === "en" ? "English" : "Swedish (svenska, natural and plain)";
-  const system = `You are the person's gym coach in their training app. Answer their question about their own training.
-Base the answer only on the data you get (the app's rule-based analysis and their recent workouts). Never invent numbers, exercises or events; if the data can't answer, say so and say what would help (e.g. logging reps in reserve). Weights, reps, sets and session type come from the app's rule-based coach: you may explain them but not replace them with other numbers. General training knowledge is fine when it is well established; say when something is a rule of thumb.
-No medical advice; if the question is about pain or injury, advise easing off and seeing a professional.
-Write in ${language}, address the person as "du"/"you", 2–6 short sentences or a short list. Plain text, no headings, no markdown tables.`;
-  const ctx = prior.slice(-3).map((x) => `Earlier question: ${String(x.q).slice(0, 300)}\nYour answer: ${String(x.a).slice(0, 600)}`).join("\n\n");
-  const r = await callClaude(db, env, userId, "ask", system,
-    "Training data (JSON):\n" + JSON.stringify(facts) + (ctx ? "\n\n" + ctx : "") + "\n\nQuestion: " + question, 700);
-  const a = String(r.text || "").trim();
-  if (!a) throw { status: 502, message: "AI-svaret gick inte att läsa. Försök igen senare." };
-  return a.slice(0, 2500);
-}
-
 // ---- monthly summary ----
 export async function latestMonthly(db, userId, month) {
   const r = await db.prepare("SELECT * FROM ai_monthly WHERE user_id = ?1 AND month = ?2").bind(userId, month).first();

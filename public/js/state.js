@@ -18,7 +18,6 @@ export const S = {
   aiBusy: false,
   aiData: null,
   mon: { state: "", data: null, month: "", error: "" },
-  ask: { list: [], busy: false, err: "" },
   ins: { state: "", data: null, error: "" },
   db: null,
   view: "home",

@@ -56,35 +56,6 @@ export function monthlyHTML() {
   <div class="cols">${ul(_("Höjdpunkter"), m.highlights)}${ul(_("Nästa månad"), m.nextMonth)}</div>
   <p class="muted" style="margin:8px 0 0;font-size:13px">${_("AI-genererad och kan ha fel.")}</p></details>`;
 }
-// "Fråga coachen": free questions about one's own training (kept for this visit only).
-export function askHTML() {
-  if (!S.aiOn) return "";
-  const a = S.ask;
-  return `<section class="panel ask"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">${_("Fråga coachen")}</h2><span class="tag2 y">${_("AI")}</span></div>
-  <p class="muted" style="margin:6px 0 10px">${_("Ställ en fråga om din egen träning, till exempel varför en övning står still. Svaret bygger på dina pass och coachens siffror.")}</p>
-  ${a.list.map((x) => `<div class="qa"><p class="q">${esc(x.q)}</p><p class="a">${esc(x.a).replace(/\n/g, "<br>")}</p></div>`).join("")}
-  ${a.err ? `<p class="flash err" style="margin:0 0 8px">${esc(_(a.err))}</p>` : ""}
-  <form data-form="ask" class="row" style="align-items:flex-end"><input name="q" maxlength="500" placeholder="${esc(_("Varför står bänkpressen still?"))}" style="flex:1;min-width:200px" ${a.busy ? "disabled" : ""} aria-label="${_("Din fråga")}"><button class="pri" ${a.busy ? "disabled" : ""}>${a.busy ? _("Tänker…") : _("Fråga")}</button></form>
-  <p class="muted" style="margin:8px 0 0;font-size:13px">${_("AI-genererad och kan ha fel. Ingen medicinsk rådgivning.")}</p></section>`;
-}
-export async function ask(q) {
-  q = String(q || "").trim();
-  if (q.length < 3 || S.ask.busy) return;
-  S.ask.busy = true;
-  S.ask.err = "";
-  render();
-  try {
-    const r = await api("ai/ask", {
-      method: "POST",
-      body: JSON.stringify({ q, lang: getLang(), prior: S.ask.list.slice(-3) }),
-    });
-    S.ask.list.push({ q, a: r.answer });
-  } catch (e) {
-    S.ask.err = e.message || "Något gick fel.";
-  }
-  S.ask.busy = false;
-  render();
-}
 // Short version for Home: the headline and a link to Insikter.
 export function insightTeaser() {
   if (!S.aiOn) return "";

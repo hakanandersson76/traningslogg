@@ -1,13 +1,13 @@
 // Insikter: the detailed view of how training is going. Rule-based numbers and
 // charts (public/insights.js, coach.js) plus the AI weekly review with its
-// experiment, "Fråga coachen" and the monthly summary.
+// experiment and the monthly summary.
 import { MAIN, MUSCLES } from "../../muscles.js";
 import { consistency, strengthTrends, volumeHeatmap, weeklyReview, weeklySeries } from "../../insights.js";
 import { t as _ } from "../../i18n.js";
 import { S } from "../state.js";
 import { coachNow, goalNow } from "../data.js";
 import { TAGS, TODAY, esc, fmt, insNav, isoWeek, nice, srcHTML } from "../util.js";
-import { askHTML, insightHTML, loadInsight, loadMonthly, monthlyHTML } from "./insight.js";
+import { insightHTML, loadInsight, loadMonthly, monthlyHTML } from "./insight.js";
 
 const pct = (x) => (x == null ? "–" : `${Math.round(x * 100)} %`);
 const num = (x) => fmt(Math.round(x * 10) / 10);
@@ -23,7 +23,6 @@ export function renderInsights() {
   h += reviewHTML(weeklyReview(S.sessions, TODAY, goal));
   h += insightHTML();
   h += monthlyHTML();
-  h += askHTML();
   h += seriesHTML(weeklySeries(S.sessions, TODAY, goal));
   h += liftsHTML(strengthTrends(S.sessions, TODAY));
   h += heatHTML(volumeHeatmap(S.sessions, TODAY, goal, minutes));
